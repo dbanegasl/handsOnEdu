@@ -7,8 +7,8 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-009688.svg)](https://fastapi.tiangolo.com/)
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED.svg)](https://www.docker.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![CI](https://github.com/dbanegasl/-hands-on-edu/actions/workflows/ci.yml/badge.svg)](https://github.com/dbanegasl/-hands-on-edu/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/dbanegasl/-hands-on-edu?label=versi%C3%B3n)](https://github.com/dbanegasl/-hands-on-edu/releases)
+[![CI](https://github.com/dbanegasl/handsOnEdu/actions/workflows/ci.yml/badge.svg)](https://github.com/dbanegasl/handsOnEdu/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/dbanegasl/handsOnEdu?label=versi%C3%B3n)](https://github.com/dbanegasl/handsOnEdu/releases)
 
 ## 🎯 Visión del Proyecto
 
@@ -32,7 +32,7 @@
 ## 🏗️ Arquitectura del Proyecto
 
 ```
--hands-on-edu/
+handsOnEdu/
 ├── app/
 │   ├── main.py                # FastAPI: rutas HTTP + WebSocket /ws/analyze
 │   ├── core/                  # Motor de detección (MediaPipe wrapper)
@@ -77,8 +77,8 @@
 
 ```bash
 # Clonar el repositorio
-git clone https://github.com/dbanegasl/-hands-on-edu.git
-cd -- -hands-on-edu
+git clone https://github.com/dbanegasl/handsOnEdu.git
+cd handsOnEdu
 
 # Copiar variables de entorno
 cp .env.example .env

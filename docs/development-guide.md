@@ -12,7 +12,7 @@
 ## Estructura del Proyecto
 
 ```
--hands-on-edu/
+handsOnEdu/
 ├── app/
 │   ├── main.py                    # FastAPI: monta routers de app/api/ (pages, ws, signs, learning)
 │   ├── core/
@@ -60,8 +60,8 @@
 
 ```bash
 # Clonar
-git clone https://github.com/dbanegasl/-hands-on-edu.git
-cd -- -hands-on-edu
+git clone https://github.com/dbanegasl/handsOnEdu.git
+cd handsOnEdu
 
 # Configurar variables de entorno
 cp .env.example .env
