@@ -6,7 +6,7 @@
 ## 1. Desarrollo local
 
 ```bash
-git clone <repo> && cd hands-on-edu
+git clone <repo> && cd handsOnEdu
 cp .env.example .env
 docker compose up --build        # http://localhost:9876  ·  API: http://localhost:9876/docs
 ```
@@ -46,7 +46,7 @@ Equipos de los estudiantes: Chrome, Edge o Firefox recientes, cámara web, y de 
 
 ```bash
 sudo mkdir -p /opt/handsonedu && sudo chown "$USER" /opt/handsonedu && cd /opt/handsonedu
-base=https://raw.githubusercontent.com/dbanegasl/-hands-on-edu/main/deploy
+base=https://raw.githubusercontent.com/dbanegasl/handsOnEdu/main/deploy
 curl -fsSLO $base/docker-compose.yml
 curl -fsSLO $base/deploy.sh
 curl -fsSLO $base/check-install.py
@@ -60,7 +60,7 @@ nano .env                                  # PUBLIC_BASE_URL, ADMIN_TOKEN (ver t
 **Opción B: construir desde el código** (para modificar el código o si el servidor no alcanza `ghcr.io`):
 
 ```bash
-git clone https://github.com/dbanegasl/-hands-on-edu.git handsonedu && cd handsonedu
+git clone https://github.com/dbanegasl/handsOnEdu.git handsonedu && cd handsonedu
 cp .env.example .env && nano .env
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
 curl -s http://127.0.0.1:9876/health      # {"status":"ok","version":"…"}
