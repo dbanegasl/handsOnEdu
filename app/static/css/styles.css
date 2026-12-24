@@ -418,9 +418,14 @@ footer {
 }
 
 .footer-meta {
-  font-size: 0.85rem;
-  opacity: 0.6;
+  font-size: 0.9rem;
+  color: #cbd5e1;
   margin-bottom: 12px;
+}
+
+.footer-meta strong {
+  color: #ffffff;
+  font-weight: 700;
 }
 
 .footer-link {
@@ -516,6 +521,7 @@ body.dark .btn-outline {
   left: 0;
   width: 100%;
   height: 100%;
+  object-fit: contain;
 }
 
 #overlay-canvas {

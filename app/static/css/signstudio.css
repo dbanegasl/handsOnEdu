@@ -155,7 +155,7 @@ body {
   overflow: hidden;
 }
 .ss-cam-wrapper video { display: none; }
-.ss-cam-wrapper canvas { width: 100%; height: 100%; display: block; }
+.ss-cam-wrapper canvas { width: 100%; height: 100%; display: block; object-fit: contain; }
 .ss-cam-start { position: absolute; inset: 0; margin: auto; width: max-content; height: max-content; }
 .ss-countdown {
   position: absolute; inset: 0; display: grid; place-items: center;

@@ -34,7 +34,7 @@
   const A = {
     learner: null, catalog: null, templates: [], recognizer: null,
     progress: null, sessions: [], status: [], passed: new Set(),
-    stream: null, source: null, anim: null, lastHands: [],
+    stream: null, source: null, ready: false, anim: null, lastHands: [],
     act: null, lastWord: null,
     teacher: UNLOCK_ALL,
     lti: null,               // {token, launch} when opened from an LMS (LTI 1.3)
@@ -488,7 +488,7 @@
     if (act.idx >= act.items.length) { finishActivity(); return; }
     const id = act.items[act.idx];
     act.verifier = new C.HoldVerifier({ recognizer: A.recognizer, signId: id, holdMs: act.cfg.holdMs });
-    act.itemStart = performance.now();
+    act.itemShown = act.itemStart = performance.now();
     act.phase = 'practice';
     renderPrompt(id);
     renderDots();
@@ -572,9 +572,14 @@
   function tickActivity() {
     const act = A.act;
     if (!act || act.phase !== 'practice') return;
-    const el = performance.now() - act.itemStart;
-    if (act.cfg.skipAfterMs && el >= act.cfg.skipAfterMs) $('au-btn-skip').disabled = false;
-    if (act.cfg.hintAfterMs > 0 && el >= act.cfg.hintAfterMs && !$('au-hint').textContent) {
+    const now = performance.now();
+    // The sign's time starts once the detector has analysed a frame: the camera
+    // permission and the first model load can outlast the whole time limit.
+    if (!A.ready) act.itemStart = now;
+    const el = now - act.itemStart;
+    const shown = now - act.itemShown; // skip and hints must work even if the detector never loads
+    if (act.cfg.skipAfterMs && shown >= act.cfg.skipAfterMs) $('au-btn-skip').disabled = false;
+    if (act.cfg.hintAfterMs > 0 && shown >= act.cfg.hintAfterMs && !$('au-hint').textContent) {
       const s = sign(act.items[act.idx]);
       if (s.hint) $('au-hint').textContent = '👉 ' + s.hint;
     }
@@ -711,8 +716,10 @@
       await video.play();
       canvas.width = video.videoWidth || 640;
       canvas.height = video.videoHeight || 480;
+      document.querySelector('.au-cam').classList.toggle('portrait', canvas.height > canvas.width);
       A.source = HO.createHandSource({
         onResult: (data) => {
+          A.ready = true;
           A.lastHands = (data.hands || []).filter((h) => typeof h.confidence !== 'number' || h.confidence >= MIN_CONFIDENCE);
           onHands(A.lastHands);
         },
@@ -742,6 +749,7 @@
     A.source = null;
     if (A.stream) A.stream.getTracks().forEach((t) => t.stop());
     A.stream = null;
+    A.ready = false;
     A.lastHands = [];
   }
 
