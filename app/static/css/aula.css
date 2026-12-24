@@ -159,9 +159,12 @@ body {
   border: 3px solid var(--au-border); border-radius: 20px; overflow: hidden;
   transition: border-color 0.2s;
 }
+/* Phone held upright: the box takes the camera's shape instead of leaving side bars */
+.au-cam.portrait { aspect-ratio: 3 / 4; width: min(100%, 310px); justify-self: center; }
 .au-cam.ok { border-color: var(--au-ok); }
 .au-cam video { display: none; }
-.au-cam canvas { width: 100%; height: 100%; display: block; }
+/* contain: a phone held upright gives a portrait frame; show it whole, never stretched */
+.au-cam canvas { width: 100%; height: 100%; display: block; object-fit: contain; }
 .au-cam-status {
   position: absolute; left: 12px; bottom: 12px; font-size: 0.85rem;
   background: rgba(0, 0, 0, 0.6); padding: 4px 10px; border-radius: 999px;

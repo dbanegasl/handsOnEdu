@@ -15,6 +15,19 @@
 
 ---
 
+## [0.24.1] — 2026-12-24
+
+### Corregido
+
+- **Cámara en teléfonos en vertical** (#20): la imagen ya no se ve achatada en el Aula, el Estudio de Señas y el Testing Lab.
+- **Aula — tiempo de la primera seña** (#21): cuenta desde el primer análisis del detector, no mientras se da permiso a la cámara o se descarga el modelo. *Saltar* y las pistas no dependen del detector.
+
+### Cambiado
+
+- Portada: el pie de página es más claro y destaca a Daniel Banegas y DUOTICS.
+
+---
+
 ## [0.24.0] — 2026-11-13
 
 ### Accesibilidad (REQ-024): NTE INEN-ISO/IEC 40500 ≈ WCAG 2.0 AA
