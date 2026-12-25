@@ -161,7 +161,7 @@ async function startCamera() {
     connectWS();
     startLoop();
   } catch (err) {
-    showError(`No se pudo acceder a la cámara: ${err.message}`);
+    showError('No podemos usar la cámara. ' + HO.cannotSee(err).text);
   }
 }
 

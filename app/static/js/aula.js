@@ -905,7 +905,7 @@
       loop();
     } catch (err) {
       if (mine !== A.visit) return;
-      $('au-cam-status').textContent = '⚠️ Cámara no disponible: ' + err.message;
+      $('au-cam-status').textContent = '⚠️ No podemos usar la cámara. ' + HO.cannotSee(err).text;
       toast('Necesitas permitir la cámara para practicar', true);
     }
   }

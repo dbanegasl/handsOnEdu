@@ -702,7 +702,7 @@
       loop();
     } catch (err) {
       btn.disabled = false;
-      toast('Cámara no disponible: ' + err.message, true);
+      toast('No podemos usar la cámara. ' + HO.cannotSee(err).text, true);
     }
   }
 

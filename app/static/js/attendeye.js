@@ -205,7 +205,7 @@ async function startRollCall() {
     ctx = cam.ctx;
     stream = cam.stream;
   } catch (err) {
-    showCamError('screen-rollcall', `Cámara no disponible: ${err.message}`);
+    showCamError('screen-rollcall', 'No podemos usar la cámara. ' + HO.cannotSee(err).text);
     return;
   }
 
@@ -533,7 +533,7 @@ async function startParticipation() {
     ctxP = cam.ctx;
     streamP = cam.stream;
   } catch (err) {
-    showCamError('screen-participation', `Cámara no disponible: ${err.message}`);
+    showCamError('screen-participation', 'No podemos usar la cámara. ' + HO.cannotSee(err).text);
     return;
   }
 

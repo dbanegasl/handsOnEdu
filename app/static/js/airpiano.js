@@ -162,7 +162,7 @@ async function start() {
       video: { width: 1280, height: 720, facingMode: 'user' },
     });
   } catch (err) {
-    throw new Error('No se pudo acceder a la cámara: ' + err.message);
+    throw new Error('No podemos usar la cámara. ' + HO.cannotSee(err).text);
   }
 
   video = document.getElementById('ap-video');
