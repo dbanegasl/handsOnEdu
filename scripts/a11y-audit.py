@@ -4,7 +4,9 @@ Accessibility audit (NTE INEN-ISO/IEC 40500 ≈ WCAG 2.0, levels A and AA) of th
 HandsOnEdu pages with axe-core in a real browser, in light and dark mode, on a
 desktop and a phone-sized window — including the states a learner reaches
 (Aula: profile, route, lesson; validation: review and report; device check:
-result). Exits 1 if axe finds any violation.
+result). The landing page is also checked against WCAG 2.2 A/AA in each of its
+contrast modes. It also looks for what axe does not see: things that answer to
+the mouse and the keyboard cannot reach. Exits 1 if there is any violation.
 
 Needs Playwright (`pip install playwright && playwright install chromium`) and
 axe-core's `axe.min.js` (`npm pack axe-core@4.10.3 && tar xzf axe-core-4.10.3.tgz`
@@ -27,11 +29,22 @@ PAGES = ["/", "/aula", "/panel", "/privacidad", "/diagnostico", "/validacion", "
          "/lti/deeplink", "/gestiedu", "/motivasign", "/attendeye", "/virtualpainter", "/airpiano", "/testing"]
 VIEWPORTS = {"escritorio": {"width": 1280, "height": 900}, "móvil": {"width": 390, "height": 844}}
 TAGS = ["wcag2a", "wcag2aa"]
+# The landing page goes further (REQ-025): WCAG 2.2 A/AA in each of its contrast modes.
+LANDING_TAGS = TAGS + ["wcag21a", "wcag21aa", "wcag22aa"]
+LANDING_MODES = ["claro", "oscuro", "contraste-claro", "contraste-oscuro", "suave"]
 
 RUN_AXE = """async (tags) => {
   const r = await axe.run(document, {runOnly: {type: 'tag', values: tags}, resultTypes: ['violations']});
   return r.violations.map(v => ({id: v.id, impact: v.impact, help: v.help, url: v.helpUrl,
     nodes: v.nodes.slice(0, 5).map(n => ({target: n.target.join(' '), why: n.failureSummary}))}));
+}"""
+
+# Elements with text of their own that neither are controls nor contain any.
+FIND_PLAIN = """() => {
+  const control = 'a[href], button, input, select, textarea, summary, label, [tabindex]';
+  window.__plain = [...document.querySelectorAll('body *')].filter((e) =>
+    !e.closest('svg') && e.textContent.trim() && !e.matches(control) && !e.querySelector(control));
+  return window.__plain.length;
 }"""
 
 DELETE_PROFILES = """async () => {
@@ -47,10 +60,46 @@ DELETE_PROFILES = """async () => {
 }"""
 
 
-def audit(page, axe_source: str) -> list[dict]:
+def mouse_only(page) -> list[dict]:
+    """2.1.1: plain elements with a click handler, reported like a violation of axe."""
+    cdp = page.context.new_cdp_session(page)
+    nodes = []
+    for i in range(page.evaluate(FIND_PLAIN)):
+        element = cdp.send("Runtime.evaluate", {"expression": f"window.__plain[{i}]"})["result"]
+        if "objectId" not in element:
+            continue
+        listeners = cdp.send("DOMDebugger.getEventListeners", {"objectId": element["objectId"]})["listeners"]
+        if any(x["type"] in ("click", "mousedown", "pointerdown") for x in listeners):
+            nodes.append({"target": element.get("description", ""), "why": "Responde al ratón y el teclado no llega: usa <button>"})
+    cdp.detach()
+    return [{"id": "mouse-only", "impact": "critical", "help": "Todo control se alcanza con el teclado",
+             "url": "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html", "nodes": nodes[:5]}] if nodes else []
+
+
+def audit(page, axe_source: str, tags: list[str] | None = None) -> list[dict]:
     if not page.evaluate("typeof window.axe !== 'undefined'"):
         page.add_script_tag(content=axe_source)
-    return page.evaluate(RUN_AXE, TAGS)
+    return page.evaluate(RUN_AXE, tags or TAGS) + mouse_only(page)
+
+
+def walk_landing(page, base: str, axe_source: str, label: str, record) -> None:
+    """Each contrast mode chosen in the panel, then with the largest and widest text."""
+    page.goto(base + "/")
+    page.click("#lp-access")
+    record(f"/ panel de accesibilidad [{label}]", audit(page, axe_source, LANDING_TAGS))
+    for mode in LANDING_MODES:
+        page.check(f"#lp-panel input[value='{mode}']")
+        page.keyboard.press("Escape")
+        page.evaluate("document.querySelectorAll('details').forEach((d) => { d.open = true; })")
+        page.wait_for_timeout(300)
+        record(f"/ modo {mode} [{label}]", audit(page, axe_source, LANDING_TAGS))
+        page.click("#lp-access")
+    page.check("#lp-panel input[value='150']")
+    page.check("#lp-panel input[value='amplio']")
+    page.check("#lp-panel input[value='opendyslexic']")
+    page.keyboard.press("Escape")
+    record(f"/ letra al 150 % con espacio amplio [{label}]", audit(page, axe_source, LANDING_TAGS))
+    page.evaluate("localStorage.clear()")
 
 
 def walk(page, base: str, axe_source: str, label: str, record) -> None:
@@ -122,6 +171,8 @@ def main(argv: list[str] | None = None) -> int:
         for scheme, view in combos:
             page = browser.new_page(viewport=VIEWPORTS[view], color_scheme=scheme)
             walk(page, base, axe_source, f"{'claro' if scheme == 'light' else 'oscuro'}, {view}", record)
+            if scheme == "light":  # its modes do not depend on the computer's scheme
+                walk_landing(page, base, axe_source, view, record)
             page.close()
         browser.close()
 
@@ -129,7 +180,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         with open(args.json, "w", encoding="utf-8") as fh:
             json.dump(results, fh, ensure_ascii=False, indent=1)
-    print(f"\n{len(results)} pantallas auditadas (WCAG 2.0 A/AA, axe-core) · {len(failing)} con problemas")
+    print(f"\n{len(results)} pantallas auditadas (WCAG 2.0 A/AA; portada, 2.2 A/AA; axe-core) · {len(failing)} con problemas")
     for name, violations in failing.items():
         for v in violations:
             print(f"\n✗ {name} · {v['id']} ({v['impact']}): {v['help']}\n  {v['url']}")

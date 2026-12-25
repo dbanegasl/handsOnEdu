@@ -294,12 +294,12 @@
     if (A.lti) {
       el.textContent = '🎓 ' + learner.display_name;
       el.title = 'Conectado desde la plataforma educativa';
-      el.style.cursor = 'default';
+      el.disabled = true;
     } else {
       lsSet(LS_CURRENT, learner.id);
       el.textContent = '👤 ' + learner.display_name;
       el.title = 'Cambiar de perfil';
-      el.style.cursor = 'pointer';
+      el.disabled = false;
     }
     await goPath();
   }

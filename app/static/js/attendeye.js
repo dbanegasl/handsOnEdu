@@ -200,7 +200,7 @@ async function startRollCall() {
 
   // Connect WebSocket
   socket = openWS(handleRCMessage, () => {
-    document.getElementById('ae-gesture-badge').textContent = '⚠️ Sin servidor';
+    document.getElementById('ae-gesture-badge').textContent = '⚠️ Sin detección de manos';
   });
 
   startRCLoop();
@@ -526,7 +526,7 @@ async function startParticipation() {
 
   // Connect WebSocket
   socketP = openWS(handlePartMessage, () => {
-    document.getElementById('ae-gesture-badge-p').textContent = '⚠️ Sin servidor';
+    document.getElementById('ae-gesture-badge-p').textContent = '⚠️ Sin detección de manos';
   });
 
   startPartLoop();

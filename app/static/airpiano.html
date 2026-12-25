@@ -61,45 +61,45 @@
   <canvas id="ap-wave-canvas" aria-hidden="true"></canvas>
 
   <!-- Scale wheel (left) -->
-  <div id="ap-wheel-scales" class="ap-wheel ap-wheel-left">
+  <div id="ap-wheel-scales" class="ap-wheel ap-wheel-left" role="group" aria-label="Escalas">
     <div class="ap-wheel-title">Escalas</div>
-    <div class="ap-wheel-item active" data-scale="do_mayor">
-      <span class="ap-wheel-icon">🌞</span><span>Do mayor</span>
-      <div class="ap-dwell-fill"></div>
-    </div>
-    <div class="ap-wheel-item" data-scale="la_menor">
-      <span class="ap-wheel-icon">🌙</span><span>La menor</span>
-      <div class="ap-dwell-fill"></div>
-    </div>
-    <div class="ap-wheel-item" data-scale="pentatonica">
-      <span class="ap-wheel-icon">🎋</span><span>Pentatónica</span>
-      <div class="ap-dwell-fill"></div>
-    </div>
-    <div class="ap-wheel-item" data-scale="blues">
-      <span class="ap-wheel-icon">🎺</span><span>Blues</span>
-      <div class="ap-dwell-fill"></div>
-    </div>
+    <button type="button" class="ap-wheel-item active" data-scale="do_mayor" aria-pressed="true">
+      <span class="ap-wheel-icon" aria-hidden="true">🌞</span><span>Do mayor</span>
+      <span class="ap-dwell-fill"></span>
+    </button>
+    <button type="button" class="ap-wheel-item" data-scale="la_menor" aria-pressed="false">
+      <span class="ap-wheel-icon" aria-hidden="true">🌙</span><span>La menor</span>
+      <span class="ap-dwell-fill"></span>
+    </button>
+    <button type="button" class="ap-wheel-item" data-scale="pentatonica" aria-pressed="false">
+      <span class="ap-wheel-icon" aria-hidden="true">🎋</span><span>Pentatónica</span>
+      <span class="ap-dwell-fill"></span>
+    </button>
+    <button type="button" class="ap-wheel-item" data-scale="blues" aria-pressed="false">
+      <span class="ap-wheel-icon" aria-hidden="true">🎺</span><span>Blues</span>
+      <span class="ap-dwell-fill"></span>
+    </button>
   </div>
 
   <!-- Instrument wheel (right) -->
-  <div id="ap-wheel-instr" class="ap-wheel ap-wheel-right">
+  <div id="ap-wheel-instr" class="ap-wheel ap-wheel-right" role="group" aria-label="Instrumentos">
     <div class="ap-wheel-title">Instrumentos</div>
-    <div class="ap-wheel-item active" data-instr="piano">
-      <span class="ap-wheel-icon">🎹</span><span>Piano</span>
-      <div class="ap-dwell-fill"></div>
-    </div>
-    <div class="ap-wheel-item" data-instr="marimba">
-      <span class="ap-wheel-icon">🪵</span><span>Marimba</span>
-      <div class="ap-dwell-fill"></div>
-    </div>
-    <div class="ap-wheel-item" data-instr="synth">
-      <span class="ap-wheel-icon">🎛️</span><span>Synth</span>
-      <div class="ap-dwell-fill"></div>
-    </div>
-    <div class="ap-wheel-item" data-instr="strings">
-      <span class="ap-wheel-icon">🎻</span><span>Cuerdas</span>
-      <div class="ap-dwell-fill"></div>
-    </div>
+    <button type="button" class="ap-wheel-item active" data-instr="piano" aria-pressed="true">
+      <span class="ap-wheel-icon" aria-hidden="true">🎹</span><span>Piano</span>
+      <span class="ap-dwell-fill"></span>
+    </button>
+    <button type="button" class="ap-wheel-item" data-instr="marimba" aria-pressed="false">
+      <span class="ap-wheel-icon" aria-hidden="true">🪵</span><span>Marimba</span>
+      <span class="ap-dwell-fill"></span>
+    </button>
+    <button type="button" class="ap-wheel-item" data-instr="synth" aria-pressed="false">
+      <span class="ap-wheel-icon" aria-hidden="true">🎛️</span><span>Synth</span>
+      <span class="ap-dwell-fill"></span>
+    </button>
+    <button type="button" class="ap-wheel-item" data-instr="strings" aria-pressed="false">
+      <span class="ap-wheel-icon" aria-hidden="true">🎻</span><span>Cuerdas</span>
+      <span class="ap-dwell-fill"></span>
+    </button>
   </div>
 
   <!-- Floating note labels container -->

@@ -57,6 +57,12 @@ class Settings:
     # Announced retention after the last activity, in days (0 = not announced);
     # also the default of `python -m app.privacy purge`.
     data_retention_days: int = 0
+    # Shown on the landing page and in its structured data (REQ-025): the
+    # repository people are sent to and, optionally, the institution that
+    # publishes this installation. Empty publisher = the project itself.
+    source_url: str = "https://github.com/dbanegasl/handsOnEdu"
+    site_publisher: str = ""
+    site_publisher_url: str = ""
 
     @property
     def is_dev(self) -> bool:
@@ -76,6 +82,9 @@ def load_settings() -> Settings:
         privacy_controller=_env("PRIVACY_CONTROLLER"),
         privacy_contact=_env("PRIVACY_CONTACT"),
         data_retention_days=_int_env("DATA_RETENTION_DAYS", 0),
+        source_url=_env("SITE_SOURCE_URL") or Settings.source_url,
+        site_publisher=_env("SITE_PUBLISHER"),
+        site_publisher_url=_env("SITE_PUBLISHER_URL").rstrip("/"),
     )
 
 

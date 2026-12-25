@@ -1,6 +1,6 @@
 # 📋 Índice de Requisitos — HandsOnEdu
 
-> **Última actualización:** 2026-11-13
+> **Última actualización:** 2026-12-24
 
 Este documento es el **backlog maestro** del proyecto HandsOnEdu. Registra todos los requisitos funcionales, mejoras y deuda técnica pendientes, con su prioridad, estado y módulo asociado.
 
@@ -41,6 +41,7 @@ Este documento es el **backlog maestro** del proyecto HandsOnEdu. Registra todos
 | [REQ-022](./REQ-022-diagnostico-equipos.md) | Diagnóstico de equipos antes de la clase (`/diagnostico` + resumen en el panel) | Feature | Alta | ✅ Hecho (v0.21.0) | Global / Panel |
 | [REQ-023](./REQ-023-validacion-interprete.md) | Validación de señas con intérprete (`/validacion`: contenido, acepta bien hecha, rechaza mal hecha → catálogo) | Feature | Alta | ✅ Hecho (v0.22.0) | Contenido / Aula |
 | [REQ-024](./REQ-024-accesibilidad.md) | Accesibilidad NTE INEN-ISO/IEC 40500 (WCAG 2.0 AA): auditoría axe en CI, correcciones, *Sin límite de tiempo* | Mejora | Alta | ✅ Hecho (v0.24.0) | Global |
+| [REQ-025](./REQ-025-portada.md) | Portada nueva: mano 3D en tiempo real, panel de accesibilidad con cinco modos, huellas, SEO y datos estructurados | Mejora | Alta | ✅ Hecho (v0.25.0) | Portada |
 
 ---
 
@@ -64,7 +65,7 @@ Dirección de producto (2026-11-11): plataforma de referencia para la **enseñan
     → ✅ REQ-007 (panel docente) → ✅ REQ-005 (persistencia de GestiEdu/MotivaSign/AttendEye)
     → ✅ REQ-010 (clasificador entrenado con las plantillas grabadas) → ✅ REQ-011 (entrega continua)
     → ✅ REQ-021 (privacidad y derechos sobre los datos) → ✅ REQ-022 (diagnóstico de equipos)
-    → ✅ REQ-023 (validación con intérprete) → ✅ REQ-024 (accesibilidad) → piloto institucional
+    → ✅ REQ-023 (validación con intérprete) → ✅ REQ-024 (accesibilidad) → ✅ REQ-025 (portada) → piloto institucional
 ```
 
 REQ-008 (autenticación) queda cubierto mayormente por los roles de LTI 1.3. Para el uso sin LMS, `ADMIN_TOKEN` protege provisionalmente la escritura de plantillas.

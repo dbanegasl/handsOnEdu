@@ -217,6 +217,8 @@ body {
 }
 
 .ms-mode-card {
+  font: inherit;
+  color: inherit;
   background: var(--ms-surface);
   border: 2px solid var(--ms-surface2);
   border-radius: 22px;
@@ -245,6 +247,7 @@ body {
 }
 
 .ms-mode-title {
+  display: block;
   font-size: 1.35rem;
   font-weight: 800;
   color: var(--ms-accent);
@@ -252,6 +255,7 @@ body {
 }
 
 .ms-mode-desc {
+  display: block;
   font-size: 0.85rem;
   color: var(--ms-muted);
   line-height: 1.4;

@@ -138,7 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('ap-btn-song-play').addEventListener('click', playDemoSong);
 
-  // Click-to-select fallback for wheels (keyboard / accessibility)
+  // The wheels also work with the mouse and the keyboard
   document.querySelectorAll('#ap-wheel-scales .ap-wheel-item').forEach((el) => {
     el.addEventListener('click', () => setScale(el.dataset.scale));
   });
@@ -430,6 +430,7 @@ function setScale(name) {
   currentScale = name;
   document.querySelectorAll('#ap-wheel-scales .ap-wheel-item').forEach((el) => {
     el.classList.toggle('active', el.dataset.scale === name);
+    el.setAttribute('aria-pressed', String(el.dataset.scale === name));
   });
 }
 
@@ -439,6 +440,7 @@ function setInstrument(name) {
   synth.setInstrument(name);
   document.querySelectorAll('#ap-wheel-instr .ap-wheel-item').forEach((el) => {
     el.classList.toggle('active', el.dataset.instr === name);
+    el.setAttribute('aria-pressed', String(el.dataset.instr === name));
   });
 }
 

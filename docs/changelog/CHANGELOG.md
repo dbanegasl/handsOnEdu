@@ -15,6 +15,39 @@
 
 ---
 
+## [0.25.0] — 2026-12-24
+
+### Portada nueva (REQ-025)
+
+La página de inicio se rehízo desde cero. Es la pared de una escuela y una mano que se moja en témpera, cuenta los cinco capítulos con los dedos y deja huellas. Documento: [docs/modules/landing.md](../modules/landing.md).
+
+### Añadido
+
+- **Mano 3D en tiempo real**, sin librerías (WebGL2): hace 12 señas del catálogo, se puede girar y ver de cualquier lado y con la otra mano, muestra los 21 puntos que lee la app y cambia de oficio con cada actividad. Se descarga después de la página (unos 100 KB) y solo si hay una tarjeta gráfica que la mueva bien. Si no, quedan imágenes de la misma escena.
+- **Panel «A tu manera»**: contraste (automático, claro, oscuro, alto contraste claro, alto contraste oscuro y suave), tipo de letra, tamaño, espacio y movimiento. También cambia la escena. Se guarda en el navegador.
+- **Huellas**: tocar la pared, o el botón con el teclado, deja una mano pintada. Con la cámara, la mano 3D copia la de la persona y la huella tiene su forma. Se guardan solo en ese navegador y se pueden borrar. La cámara se enciende únicamente si la persona lo pide.
+- **Para buscadores y asistentes**: dirección canónica, imagen para compartir, datos estructurados, `/robots.txt`, `/sitemap.xml`, `/llms.txt` y `/favicon.ico`. Las direcciones salen de `PUBLIC_BASE_URL`.
+- Variables opcionales `SITE_PUBLISHER`, `SITE_PUBLISHER_URL` y `SITE_SOURCE_URL`.
+
+### Privacidad
+
+- **La cámara no se envía al servidor sin permiso.** Si el navegador no puede reconocer las manos, la actividad pregunta «¿Enviar la imagen de tu cámara?» y no manda nada antes del sí. Antes pasaba al servidor sin avisar. Si la instalación tiene cerrado `/ws/`, no pregunta. Vale para todos los módulos y también para `?engine=server`. Con «No enviar», la actividad sigue sin ver las manos.
+- La portada, `/privacidad`, el Aula, el diagnóstico y las guías explican ese caso.
+
+### Corregido
+
+- **Teclado:** se pueden elegir con él el modo de MotivaSign y de AttendEye, la escala y el instrumento de AirPiano, y el cambio de perfil del Aula. Solo respondían al ratón.
+- `scripts/a11y-audit.py` y `tests/test_accessibility.py` buscan controles que el teclado no alcanza, algo que axe no detecta.
+
+### Cambiado
+
+- La portada ya no usa `styles.css` ni pide la cámara al entrar.
+- `HO.getLandmarker(true)` (`ho-hands.js`) carga el motor solo desde este servidor, sin recurrir a la CDN. Los módulos siguen como estaban.
+- `/privacidad` menciona las preferencias de lectura y las huellas.
+- `scripts/a11y-audit.py` revisa además la portada en sus cinco modos con las reglas de WCAG 2.2 A y AA.
+
+---
+
 ## [0.24.1] — 2026-12-24
 
 ### Corregido

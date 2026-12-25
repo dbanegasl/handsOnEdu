@@ -23,7 +23,7 @@ Cada estudiante enviaba todos los cuadros de su cámara al servidor (JPEG base64
 ## Solución implementada
 
 - `app/static/js/ho-hands.js`: `LocalHandEngine` ejecuta MediaPipe Hand Landmarker 0.10.35 (WASM) en el navegador. Expone la **misma interfaz y el mismo JSON** que `HO.HandSocket`.
-- `HO.createHandSource()` reemplaza `new HO.HandSocket()` en los 6 frontends. Si el motor no carga, recurre de forma transparente a `WS /ws/analyze`. `?engine=server` lo fuerza.
+- `HO.createHandSource()` reemplaza `new HO.HandSocket()` en los 6 frontends. Si el motor no carga, recurre a `WS /ws/analyze`; desde v0.25.0, solo si la persona lo permite. `?engine=server` va directo a esa pregunta.
 - Bundle JS + WASM vendorizados en la imagen Docker (`/vendor/mediapipe/`) y modelo servido en `/models/`, para redes escolares que bloquean CDNs.
 - Delegado adaptativo: CPU si el renderizador WebGL es por software; si no, GPU, con cambio a CPU en caliente si promedia > 60 ms/cuadro.
 - Paridad Python↔JS de la heurística de gestos verificada con un fixture compartido (`tests/fixtures/gesture_parity.json`) desde pytest y `node --test`.

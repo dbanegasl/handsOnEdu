@@ -23,8 +23,8 @@ Este documento describe cómo HandsOnEdu detecta manos y reconoce señas de una 
                            /api/signs/* · /api/sessions/* (SQLite)
 ```
 
-- **El video nunca sale del dispositivo.** La detección corre en el navegador (`app/static/js/ho-hands.js`). El servidor solo guarda catálogo, plantillas y progreso.
-- **Respaldo en servidor:** si el navegador no puede cargar MediaPipe (sin WASM/WebGL, red que bloquea la descarga), `HO.createHandSource()` usa automáticamente `WS /ws/analyze`. `?engine=server` en la URL o `localStorage['ho.engine']='server'` lo fuerza.
+- **El video no sale del dispositivo sin permiso.** La detección corre en el navegador (`app/static/js/ho-hands.js`). El servidor solo guarda catálogo, plantillas y progreso.
+- **Respaldo en servidor:** si el navegador no puede cargar MediaPipe (sin WASM/WebGL, red que bloquea la descarga), `HO.createHandSource()` pasa a `WS /ws/analyze`, y `HO.HandSocket` pregunta a la persona antes de enviar la imagen de la cámara. Con «No enviar», la actividad sigue sin ver las manos. `?engine=server` en la URL o `localStorage['ho.engine']='server'` va directo a esa pregunta.
 - **Sin dependencia de CDN:** el bundle de MediaPipe Tasks JS y los WASM se descargan al construir la imagen Docker (`/vendor/mediapipe/`). El modelo se sirve en `/models/hand_landmarker.task`. El CDN solo se usa si faltan.
 
 ## 2. Motor de manos en el navegador (`ho-hands.js`)

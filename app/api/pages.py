@@ -1,4 +1,4 @@
-"""HTML page routes (one static page per module)."""
+"""HTML page routes (one static page per module; the landing page is in app/api/landing.py)."""
 from fastapi import APIRouter
 from fastapi.responses import FileResponse
 
@@ -7,7 +7,6 @@ router = APIRouter(include_in_schema=False)
 STATIC = "app/static"
 
 PAGES = {
-    "/": "index.html",
     "/gestiedu": "gestiedu.html",
     "/motivasign": "motivasign.html",
     "/attendeye": "attendeye.html",

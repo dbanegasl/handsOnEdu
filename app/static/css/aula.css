@@ -42,7 +42,8 @@ body {
 .au-logo { color: var(--au-text); text-decoration: none; font-weight: 800; }
 .au-module-name { font-weight: 800; color: var(--au-accent); }
 .au-lang, .au-learner { font-size: 0.85rem; color: var(--au-muted); }
-.au-learner { background: var(--au-surface2); padding: 4px 10px; border-radius: 999px; color: var(--au-text); }
+.au-learner { font-family: inherit; line-height: inherit; background: var(--au-surface2); padding: 4px 10px; border: 0; border-radius: 999px; color: var(--au-text); cursor: pointer; }
+.au-learner:disabled { cursor: default; }
 .au-back { margin-left: auto; color: var(--au-muted); text-decoration: none; }
 .au-home { color: var(--au-muted); text-decoration: none; }
 .au-privacy-note { margin-top: 18px; font-size: 0.9rem; color: var(--au-muted); }

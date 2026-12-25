@@ -20,7 +20,7 @@ La lista completa y actualizada está en la página **`/privacidad`** de tu inst
 | Diagnóstico de equipos (`/diagnostico`): navegador, sistema, cámara, velocidad, sala y puesto. **Sin datos del estudiante** | Servidor | Docentes (panel) y administración |
 | Revisión de señas (`/validacion`): resultado por seña y nombre del intérprete. **Sin datos del estudiante** | Servidor | Docentes y equipo de contenido (`ADMIN_TOKEN`) |
 | Perfiles con su clave y las preferencias (sonido, sin límite de tiempo) | Navegador del estudiante (`localStorage`) | Ese equipo |
-| **Video e imágenes de la cámara** | **En ningún sitio**: se procesan dentro del navegador y no se envían | — |
+| **Video e imágenes de la cámara** | **No se guardan en ningún sitio.** Se procesan dentro del navegador. Si un equipo no puede, la actividad pide permiso para enviarlas al servidor de HandsOnEdu, que las analiza en el momento y no las conserva | — |
 
 HandsOnEdu no usa servicios de terceros para estos datos: el motor de manos y el modelo se sirven desde tu propio servidor.
 
@@ -82,7 +82,7 @@ docker compose exec -T hands-on-edu python -m app.privacy purge --diagnostics-da
 - sus resultados de práctica y evaluación: actividad, fecha, puntaje y aciertos por seña;
 - si entra desde [Moodle de la institución], el curso, su rol y las notas enviadas al libro de calificaciones.
 
-**La cámara:** se usa para reconocer las manos **dentro del navegador**. No se graban ni se envían imágenes, video ni audio.
+**La cámara:** se usa para reconocer las manos **dentro del navegador**. No se graban imágenes, video ni audio. Si un equipo no puede reconocerlas, la actividad pregunta antes de enviar la imagen al servidor de la institución, que la analiza en el momento y no la guarda.
 
 **Para qué:** acompañar el aprendizaje del estudiante, que su docente siga el progreso del curso y registrar las notas de las evaluaciones. No se usan para otros fines ni se comparten con terceros.
 

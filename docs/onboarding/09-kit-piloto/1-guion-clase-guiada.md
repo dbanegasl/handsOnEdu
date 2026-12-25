@@ -32,7 +32,7 @@
 
 | Minuto | Qué hace el docente | Qué hacen los estudiantes | Apoyo |
 |---|---|---|---|
-| 0–8 | Presenta el objetivo: aprender señas de la Unidad 1 con la cámara. Explica la privacidad en una frase: **«el video no sale de este equipo; se guarda tu nombre y tus resultados»** (enlace *🔒 Privacidad* en el Aula) | Escuchan | Comprueba que todos los equipos tengan sesión iniciada |
+| 0–8 | Presenta el objetivo: aprender señas de la Unidad 1 con la cámara. Explica la privacidad en una frase: **«el video no sale de este equipo sin tu permiso; se guarda tu nombre y tus resultados»** (enlace *🔒 Privacidad* en el Aula) | Escuchan | Comprueba que todos los equipos tengan sesión iniciada |
 | 8–15 | Pide que entren a Moodle, al curso y a la actividad **Unidad 1** | Entran y, cuando el navegador lo pide, pulsan **Permitir** para la cámara | Recorre la sala. Quien no vea la cámara: seguir la solución de [06](../06-problemas-frecuentes.md) o repetir `/diagnostico` en ese equipo |
 | 15–20 | **Punto de control:** «levanten la mano quienes ven su imagen con los puntos de la mano». Anota cuántos | — | Anota en el registro a quienes no lo lograron (puesto + síntoma) |
 | 20–40 | Hace la **Lección** de la Unidad 1 en la pantalla grande, seña por seña. Recuerda: mano entera en el recuadro, a 50–80 cm | Hacen la Lección. Cuando el sistema confirma una seña, pasan a la siguiente | Ayuda con el encuadre y la luz. Anota cada seña que **no se reconoce bien hecha** (seña + puesto) |

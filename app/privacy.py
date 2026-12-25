@@ -36,7 +36,7 @@ from app.models import (
 
 NOT_STORED = (
     "HandsOnEdu no guarda video ni imágenes de la cámara: las manos se detectan en el navegador "
-    "y al servidor solo llegan los resultados de cada ejercicio."
+    "o, si este no puede y la persona lo permite, en el servidor, que no conserva la imagen."
 )
 
 

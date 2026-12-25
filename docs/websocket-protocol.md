@@ -1,6 +1,6 @@
 # WebSocket Protocol — HandsOnEdu
 
-> **Desde v0.9.0 (REQ-016)** la detección corre en el navegador (`app/static/js/ho-hands.js`) y produce **exactamente este mismo JSON** sin pasar por la red. Este endpoint queda como **respaldo** cuando MediaPipe no puede cargarse en el navegador, o cuando se fuerza con `?engine=server`. Los módulos no notan la diferencia: usan `HO.createHandSource()`.
+> **Desde v0.9.0 (REQ-016)** la detección corre en el navegador (`app/static/js/ho-hands.js`) y produce **exactamente este mismo JSON** sin pasar por la red. Este endpoint queda como **respaldo** cuando MediaPipe no puede cargarse en el navegador, o cuando se pide con `?engine=server`. En los dos casos, `HO.HandSocket` abre la conexión y pregunta a la persona antes de enviar la primera imagen (v0.25.0). Si el servidor no acepta la conexión, no pregunta. Los módulos no notan la diferencia: usan `HO.createHandSource()`.
 
 ## Endpoint
 
