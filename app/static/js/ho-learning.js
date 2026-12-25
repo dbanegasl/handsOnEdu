@@ -99,6 +99,7 @@
       headers: headers,
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
       keepalive: !!opts.keepalive,
+      signal: opts.signal,
     });
     if (res.status === 401 && opts.admin && !opts._retried && opts.prompt !== false) {
       const t = global.prompt('Esta acción es del docente. Escribe el token de administrador (ADMIN_TOKEN):');

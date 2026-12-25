@@ -15,11 +15,35 @@
 
 ---
 
-## [0.25.0] — 2026-12-24
+## [0.25.0] — 2026-12-25
 
 ### Portada nueva (REQ-025)
 
 La página de inicio se rehízo desde cero. Es la pared de una escuela y una mano que se moja en témpera, cuenta los cinco capítulos con los dedos y deja huellas. Documento: [docs/modules/landing.md](../modules/landing.md).
+
+### Mano 3D en el Aula de Señas (REQ-020)
+
+El botón *Ver cómo se hace* abre junto a la cámara una mano 3D que muestra la seña elegida y pinta el dedo por corregir. Hace 20 señas quietas de una mano, que siguen siendo **borrador sin revisar**. Documento: [docs/modules/aula.md](../modules/aula.md).
+
+- **Es opcional** y empieza cerrada. Se gira, se cambia de mano y se ven sus 21 puntos. Sin 3D en el equipo salen imágenes.
+- **Entrenamiento:** práctica libre con la mano abierta. No se guarda ni se califica.
+- **En la evaluación, una seña hecha con la mano 3D no suma** en el puntaje, la nota de Moodle, el desbloqueo ni el dominio. Tampoco cuenta como error. El docente puede permitirla como adaptación en cada actividad de Moodle (`hand_help=1`), y el panel dice qué señas se hicieron con ayuda.
+- GestiEdu y Testing Lab usan imágenes de la misma mano en lugar de emojis.
+
+### Revisión del contenido con dos aprobaciones (REQ-023)
+
+`/validacion` tiene ahora dos partes: **Contenido**, nueva y sin cámara, y **Reconocimiento**, la que ya existía. Documento: [docs/modules/validacion.md](../modules/validacion.md).
+
+- **Enlaces personales:** el docente crea uno por revisor (profesional en lengua de señas o persona sorda), con vencimiento, y puede anularlo, renovarlo o borrar a la persona con sus respuestas.
+- **Respuestas en la base de datos:** se guardan solas. Si se corta la conexión quedan en el navegador y se envían al volver. Con el mismo enlace se sigue en otro equipo.
+- **Si cambia el texto, la mano 3D o un video**, esa respuesta deja de contar y se pide otra vez.
+- **Informe** por seña con lo que dijo cada parte, en CSV y JSON.
+- **Videos de referencia** opcionales, fuera del repositorio, en `data/review-media/<lengua>/`, con crédito y licencia.
+- `python -m app.content_review export|import` lleva las respuestas de una base a otra.
+
+**Cambia:** `scripts/apply-sign-reviews.py` marca `validated: true` solo con la aprobación de las dos partes. El JSON de Reconocimiento por sí solo ya no valida señas; sigue decidiendo `assess`.
+
+**Al actualizar:** la migración 0005 crea dos tablas y no toca las que hay. Para volver a la versión anterior, restaura la copia de seguridad o ejecuta antes `alembic downgrade 0004`, que borra las respuestas de Contenido.
 
 ### Añadido
 
@@ -40,8 +64,9 @@ La página de inicio se rehízo desde cero. Es la pared de una escuela y una man
 - **Teclado:** se pueden elegir con él el modo de MotivaSign y de AttendEye, la escala y el instrumento de AirPiano, y el cambio de perfil del Aula. Solo respondían al ratón.
 - **MotivaSign, modo Desafío:** el reloj corría mientras se descargaba el reconocimiento de manos o estaba abierta la pregunta de la cámara, y contaba esas señas como falladas. Ahora espera.
 - **GestiEdu:** esa misma espera ya no suma a la duración guardada.
-- **La cámara quedaba encendida** si se salía de la actividad con el permiso del navegador abierto y se aceptaba después. Corregido en MotivaSign, AttendEye y Validación. En Testing Lab pasaba al pulsar dos veces el botón. En el Aula de Señas está pendiente. `tests/js/camera.test.cjs` cubre todas las páginas que piden la cámara.
+- **La cámara quedaba encendida** si se salía de la actividad con el permiso del navegador abierto y se aceptaba después. Corregido en el Aula de Señas, MotivaSign, AttendEye y Validación. En Testing Lab pasaba al pulsar dos veces el botón. `tests/js/camera.test.cjs` cubre todas las páginas que piden la cámara.
 - **MotivaSign** jugaba y guardaba 0 de 10 sin cámara, sin permiso, con «No enviar» o con el servidor caído. Ahora no empieza y dice qué hacer. Si el servidor se cae a mitad del juego, el reloj espera.
+- **El motivo por el que no se puede usar la cámara** sale en español y dice qué hacer en todas las páginas. Antes repetía el texto en inglés del navegador.
 - **GestiEdu:** el aviso de cámara salía en inglés y sin el foco del teclado, y con «No enviar» no decía nada.
 - **AttendEye:** si se marcaba a alguien antes de aceptar la cámara, la lista volvía al primer estudiante y se quedaba ahí. Al negar el permiso y darlo después, el aviso seguía tapando la imagen.
 - `scripts/a11y-audit.py` y `tests/test_accessibility.py` buscan controles que el teclado no alcanza, algo que axe no detecta.

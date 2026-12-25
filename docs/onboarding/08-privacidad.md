@@ -18,7 +18,10 @@ La lista completa y actualizada está en la página **`/privacidad`** de tu inst
 | Pase de lista de AttendEye: nombres que escribe el docente | Servidor | Docente y administración (`ADMIN_TOKEN`) |
 | Grabaciones de referencia: puntos de la mano, sin imágenes, y nombre de quien grabó | Servidor | Equipo de contenido |
 | Diagnóstico de equipos (`/diagnostico`): navegador, sistema, cámara, velocidad, sala y puesto. **Sin datos del estudiante** | Servidor | Docentes (panel) y administración |
-| Revisión de señas (`/validacion`): resultado por seña y nombre del intérprete. **Sin datos del estudiante** | Servidor | Docentes y equipo de contenido (`ADMIN_TOKEN`) |
+| Revisión de señas (`/validacion`, Reconocimiento): resultado por seña y nombre del intérprete. **Sin datos del estudiante** | Servidor | Docentes y equipo de contenido (`ADMIN_TOKEN`) |
+| Revisión de señas (`/validacion`, Contenido): nombre de quien revisa, si es profesional en lengua de señas o **persona sorda** (dato sensible) y sus respuestas | Servidor; en su navegador, las respuestas que aún no se enviaron | Docentes y equipo de contenido (`ADMIN_TOKEN`), y esa persona con su enlace |
+| Nombres de quienes aprobaron una seña, sin decir quién es quién | Catálogo, que es **público** | Cualquiera |
+| Videos de señas para la revisión (`data/review-media/`), si la instalación los tiene: **muestran a personas** | Servidor | Solo quien tiene un enlace vigente o `ADMIN_TOKEN` |
 | Perfiles con su clave y las preferencias (sonido, sin límite de tiempo) | Navegador del estudiante (`localStorage`) | Ese equipo |
 | **Video e imágenes de la cámara** | **No se guardan en ningún sitio.** Se procesan dentro del navegador. Si un equipo no puede, la actividad pide permiso para enviarlas al servidor de HandsOnEdu, que las analiza en el momento y no las conserva | — |
 
@@ -53,6 +56,13 @@ docker compose exec hands-on-edu python -m app.privacy delete <id>           # b
 - **Corregir el nombre:** con Moodle se corrige en Moodle y se actualiza en el siguiente acceso. Con un perfil local, lo más simple es borrarlo y crear uno nuevo.
 - **Borrar no toca Moodle:** las notas que ya están en el libro de calificaciones se gestionan en Moodle. Y si el estudiante vuelve a abrir la actividad desde Moodle, empieza de cero.
 - Guarda un registro de la solicitud y de la fecha en que la atendiste.
+
+**Si lo pide una persona que revisó señas:** en `/validacion` → **Contenido** → **Borrar** se eliminan su nombre, su rol y sus respuestas. Además:
+- Bórrala también en cualquier otra base a la que llevaras las respuestas, y elimina los archivos exportados, los CSV y los JSON.
+- Si su nombre está en el catálogo (`validated_by`), quítalo de ahí. Las versiones anteriores siguen en el historial del repositorio.
+- Las copias de seguridad la conservan hasta que rotan (sección 4).
+
+**Si lo pide alguien que sale en un video:** quita el video del `manifest.json` y borra el archivo de `data/review-media/`. Deja de servirse al momento.
 
 ## 4. Al terminar el piloto o el curso
 
@@ -100,5 +110,7 @@ docker compose exec -T hands-on-edu python -m app.privacy purge --diagnostics-da
 - [ ] Plazo de conservación decidido: `DATA_RETENTION_DAYS` y, si se anuncia, `purge` programado.
 - [ ] Plazo de las copias de seguridad decidido y aplicado.
 - [ ] Aviso revisado por el área jurídica y entregado a estudiantes y familias.
+- [ ] Quienes revisan señas saben que se guarda su nombre y su rol, y aceptaron que su nombre salga en el catálogo público.
+- [ ] Los videos de la revisión tienen licencia y permiso de quienes aparecen.
 - [ ] Persona responsable de atender las solicitudes, que sabe usar la sección 3.
 - [ ] En Moodle, la herramienta tiene **Compartir el correo: Nunca** ([03 §3](./03-moodle-institucional.md#3-crear-la-herramienta-en-moodle)).

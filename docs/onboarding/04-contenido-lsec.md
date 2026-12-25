@@ -1,7 +1,7 @@
 # 04 · Contenido LSEC: validación, plantillas y videos
 
-> Para quién: el equipo de contenido (docentes de LSEC) y el **intérprete** que valida.
-> Es el paso que más trabajo lleva y el más importante: el sistema solo enseña bien lo que el intérprete aprobó.
+> Para quién: el equipo de contenido (docentes de LSEC) y las personas que validan: una **profesional en lengua de señas** y una **persona sorda**.
+> Es el paso que más trabajo lleva y el más importante: el sistema solo enseña bien lo que ellas aprobaron.
 
 ## 1. Qué contiene el curso y dónde vive
 
@@ -27,7 +27,26 @@ El trabajo se hace en tres capas, en este orden:
 
 ## 2. Validar las descripciones (intérprete + editor del catálogo)
 
-Se hace en **`/validacion`** (*Validación con intérprete*, enlazada desde el Estudio y el panel), con el intérprete y un docente juntos, unos **2 minutos por seña**. Por cada seña de las unidades elegidas:
+Se hace en **`/validacion`**, enlazada desde el Estudio y el panel. Tiene dos partes, y conviene ir en este orden.
+
+### 2.1 Contenido: ¿está bien lo que mostramos?
+
+La revisan por separado una persona **profesional en lengua de señas** y una **persona sorda**, sin cámara y desde su propio equipo.
+
+1. En `/validacion` → **Contenido**, escribe el nombre de la persona, elige qué parte es y cuánto dura el enlace, y pulsa **Crear enlace**.
+2. Pulsa **Copiar enlace** y envíaselo solo a ella. No se vuelve a mostrar; si se pierde, usa **Nuevo enlace**.
+3. Repite con la otra persona.
+4. Mira el **Informe**. Cada seña dice si está aprobada, qué parte falta, si no coinciden o si hay que corregirla. Pulsa la seña para verla junto a las respuestas.
+
+Quien revisa no necesita cuenta. Sus respuestas se guardan solas y puede seguir otro día o en otro equipo con el mismo enlace. Si corriges un texto, una mano 3D o un video, la página le vuelve a preguntar solo por eso.
+
+Antes de empezar, pídeles permiso para que su nombre aparezca en el catálogo, que es público.
+
+Los videos son opcionales y no vienen en el repositorio: [cómo añadirlos](../modules/validacion.md#videos).
+
+### 2.2 Reconocimiento: ¿el sistema la acepta y la rechaza bien?
+
+Se hace con el intérprete y un docente juntos, unos **2 minutos por seña**. Por cada seña de las unidades elegidas:
 
 | Paso | Qué hace el intérprete | Qué se espera |
 |---|---|---|
@@ -45,14 +64,16 @@ Cada intento usa **la misma regla que la Evaluación del Aula** (mantener la se�
 | ⛔ Retirar de la evaluación | **El sistema acepta la seña mal hecha**: enseñaría una seña incorrecta | Sale de la Evaluación (sigue en la Lección) hasta corregir el descriptor ([sign-engine.md](../sign-engine.md)) o grabar más plantillas, y volver a revisarla |
 | 🎬 Grabar más plantillas | No la acepta siempre bien hecha, o no tiene plantillas | §3, con varias personas; luego volver a revisarla |
 
-**Pasar la revisión al catálogo.** En el informe de `/validacion`, *⬇ Para el catálogo (JSON)*, y en el repositorio:
+### 2.3 Pasar la revisión al catálogo
+
+En el informe de cada parte, descarga *Para el catálogo (JSON)*, y en el repositorio:
 
 ```bash
-python3 scripts/apply-sign-reviews.py revision-senas-lsec-AAAA-MM-DD.json           # muestra qué cambiará
-python3 scripts/apply-sign-reviews.py revision-senas-lsec-AAAA-MM-DD.json --write   # lo aplica
+python3 scripts/apply-sign-reviews.py contenido-senas-lsec-AAAA-MM-DD.json revision-senas-lsec-AAAA-MM-DD.json           # muestra qué cambiará
+python3 scripts/apply-sign-reviews.py contenido-senas-lsec-AAAA-MM-DD.json revision-senas-lsec-AAAA-MM-DD.json --write   # lo aplica
 ```
 
-El script marca `validated: true` con `validated_by` y `validated_at` en las señas con el contenido correcto, `validated: false` en las que hay que corregir, y `assess: false` en las que el sistema acepta mal hechas (salvo que el intérprete decidiera *Correcta*). Una revisión posterior que salga bien las devuelve a la evaluación.
+También acepta un solo archivo. El script marca `validated: true`, con los dos nombres y la fecha, solo en las señas que aprobaron **las dos partes**; `validated: false` en las que tienen respuestas y no llegan a eso; y `assess: false` en las que el sistema acepta mal hechas (salvo que el intérprete decidiera *Correcta*). Una revisión posterior que salga bien las devuelve a la evaluación.
 
 Las señas *pendientes de documentar* (vocabulario, algunas letras con movimiento) necesitan además que el intérprete describa configuración, ubicación y movimiento.
 

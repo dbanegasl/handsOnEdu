@@ -3,21 +3,120 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Validación con intérprete | HandsOnEdu</title>
+  <title>Validación de señas | HandsOnEdu</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧑‍🏫</text></svg>">
   <link rel="stylesheet" href="/static/css/validacion.css">
 </head>
 <body>
   <nav class="vl-nav">
     <a href="/" class="vl-logo">🖐️ HandsOnEdu</a>
-    <span class="vl-nav-title">🧑‍🏫 Validación con intérprete · <span id="vl-lang">LSEC</span></span>
+    <span class="vl-nav-title"><span id="vl-title">Validación de señas</span> · <span id="vl-lang">LSEC</span></span>
+    <span id="vl-c-progress" class="vl-progress" hidden><span id="vl-c-count"></span><span class="vl-bar" aria-hidden="true"><i id="vl-c-bar"></i></span></span>
     <a href="/signstudio" class="vl-nav-link">Estudio de Señas</a>
     <a href="/panel" class="vl-nav-link">Panel</a>
   </nav>
 
   <main id="vl-app" class="vl-main">
+    <nav id="vl-parts" class="vl-parts" aria-label="Partes de la validación" hidden>
+      <a href="#contenido">Contenido</a>
+      <a href="#reconocimiento">Reconocimiento</a>
+    </nav>
     <p id="vl-auth" class="vl-banner vl-banner-fail" role="alert" hidden></p>
+    <p id="vl-c-live" class="vl-sr" role="status"></p>
 
+    <!-- Part 1 · Content: no camera (validacion-contenido.js) -->
+    <div id="vl-content" hidden>
+      <p id="vl-c-banner" class="vl-banner vl-banner-fail" role="alert" hidden></p>
+
+      <section id="vl-c-home" aria-labelledby="vl-c-title" hidden>
+        <h1 id="vl-c-title">¿Está bien lo que mostramos de cada seña?</h1>
+        <p class="vl-lead">
+          Lo revisan dos partes: una persona <strong>profesional en lengua de señas</strong> y una <strong>persona sorda</strong>.
+          Cada una entra con su enlace, sin cámara. Una seña queda aprobada cuando las dos dicen que sí a todo lo que se muestra de ella.
+        </p>
+
+        <section class="vl-card" aria-labelledby="vl-c-people-title">
+          <h2 id="vl-c-people-title">Quién revisa</h2>
+          <ul id="vl-c-people" class="vl-people"></ul>
+          <p id="vl-c-nobody" class="vl-muted" hidden>Todavía no hay nadie. Crea el primer enlace.</p>
+          <div id="vl-c-link-box" class="vl-link-box" hidden>
+            <h3 id="vl-c-link-title"></h3>
+            <p id="vl-c-link-help"></p>
+            <div class="vl-link-row">
+              <input id="vl-c-link" class="vl-input" readonly aria-labelledby="vl-c-link-title" aria-describedby="vl-c-link-help">
+              <button id="vl-c-copy" class="vl-btn vl-btn-primary" type="button">Copiar enlace</button>
+            </div>
+            <p id="vl-c-copied" class="vl-small" role="status"></p>
+          </div>
+          <form id="vl-c-new" class="vl-new" autocomplete="off">
+            <h3>Crear un enlace</h3>
+            <label class="vl-field"><span>Nombre y apellido</span><input id="vl-c-name" class="vl-input" maxlength="80"></label>
+            <fieldset class="vl-choice">
+              <legend>Qué parte es</legend>
+              <label><input type="radio" name="vl-c-role" value="professional"><span>Profesional en lengua de señas</span></label>
+              <label><input type="radio" name="vl-c-role" value="deaf"><span>Persona sorda</span></label>
+            </fieldset>
+            <label class="vl-field"><span>El enlace sirve durante</span>
+              <select id="vl-c-days" class="vl-input"><option value="7">7 días</option><option value="15">15 días</option><option value="30" selected>30 días</option><option value="90">90 días</option></select>
+            </label>
+            <button class="vl-btn vl-btn-primary" type="submit">Crear enlace</button>
+          </form>
+          <p id="vl-c-problem" class="vl-banner vl-banner-fail" role="alert" hidden></p>
+        </section>
+
+        <section aria-labelledby="vl-c-report-title">
+          <h2 id="vl-c-report-title">Informe</h2>
+          <div id="vl-c-tiles" class="vl-tiles"></div>
+          <p id="vl-c-media" class="vl-banner" hidden></p>
+          <div class="vl-report-bar">
+            <label class="vl-field"><span>Mostrar</span><select id="vl-c-filter" class="vl-input"></select></label>
+            <div class="vl-actions">
+              <button id="vl-c-csv" class="vl-btn" type="button">Hoja de cálculo (CSV)</button>
+              <button id="vl-c-json" class="vl-btn" type="button">Para el catálogo (JSON)</button>
+            </div>
+          </div>
+          <div class="vl-table-wrap" tabindex="0" role="region" aria-label="Contenido por seña (desplazable)">
+            <table class="vl-table vl-table-content">
+              <thead><tr><th scope="col">Seña</th><th scope="col">Estado</th><th scope="col">Profesional en lengua de señas</th><th scope="col">Persona sorda</th></tr></thead>
+              <tbody id="vl-c-rows"></tbody>
+            </table>
+            <p id="vl-c-empty" class="vl-muted" hidden>Ninguna seña está así.</p>
+          </div>
+          <p class="vl-muted vl-small">
+            El catálogo no cambia solo. Con el JSON, <code>scripts/apply-sign-reviews.py</code> marca como validadas las señas que aprobaron las dos partes.
+          </p>
+        </section>
+
+        <dialog id="vl-c-erase" class="vl-dialog" aria-labelledby="vl-c-erase-title" aria-describedby="vl-c-erase-text">
+          <h2 id="vl-c-erase-title">¿Borrar a esta persona?</h2>
+          <p id="vl-c-erase-text"></p>
+          <div class="vl-actions">
+            <button id="vl-c-erase-no" class="vl-btn" type="button">No borrar</button>
+            <button id="vl-c-erase-yes" class="vl-btn vl-btn-danger" type="button">Borrar con sus respuestas</button>
+          </div>
+        </dialog>
+      </section>
+
+      <section id="vl-c-review" class="vl-review-page" aria-labelledby="vl-c-review-title" hidden>
+        <h1 id="vl-c-review-title" class="vl-sr">Revisión del contenido de las señas</h1>
+        <button id="vl-c-skip" class="vl-skip" type="button">Ir a la seña</button>
+        <div class="vl-side">
+          <details id="vl-c-who" class="vl-who" hidden>
+            <summary id="vl-c-me"></summary>
+            <p id="vl-c-me-role"></p>
+            <p>Tus respuestas se guardan solas. Puedes cerrar la página y seguir después, también en otro equipo, con el mismo enlace.</p>
+            <p>Guardamos tu nombre, tu rol y lo que respondes. Lee cómo en <a href="/privacidad" target="_blank" rel="noopener">Privacidad</a>.</p>
+          </details>
+          <label class="vl-field"><span>Ver</span><select id="vl-c-group" class="vl-input"></select></label>
+          <label class="vl-check"><input id="vl-c-missing" type="checkbox"> <span>Solo las que faltan</span></label>
+          <nav id="vl-c-list" class="vl-signs" aria-label="Señas"></nav>
+        </div>
+        <div id="vl-c-sign" class="vl-sign"></div>
+      </section>
+    </div>
+
+    <!-- Part 2 · Recognition: trials with the camera (validacion.js) -->
+    <div id="vl-recognition" hidden>
     <!-- 1 · Setup -->
     <section id="vl-setup" aria-labelledby="vl-setup-title">
       <h1 id="vl-setup-title">¿El sistema enseña bien cada seña?</h1>
@@ -170,10 +269,12 @@
         <button id="vl-back" class="vl-btn vl-btn-primary" type="button">Revisar más señas</button>
       </div>
       <p class="vl-muted vl-small vl-no-print">
-        El JSON es para el equipo de contenido: <code>scripts/apply-sign-reviews.py</code> marca en el catálogo las señas
-        validadas y quita de la evaluación las que el sistema acepta mal hechas.
+        El JSON es para el equipo de contenido: <code>scripts/apply-sign-reviews.py</code> quita de la evaluación las señas
+        que el sistema acepta mal hechas. Para marcarlas como validadas hace falta el informe de Contenido, con las dos aprobaciones.
       </p>
     </section>
+
+    </div>
 
     <div id="vl-toast" class="vl-toast" role="status" hidden></div>
   </main>
@@ -184,6 +285,7 @@
   <script src="/static/js/ho-signs-model.js"></script>
   <script src="/static/js/ho-curriculum.js"></script>
   <script src="/static/js/ho-learning.js"></script>
+  <script src="/static/js/validacion-contenido.js"></script>
   <script src="/static/js/validacion.js"></script>
 </body>
 </html>

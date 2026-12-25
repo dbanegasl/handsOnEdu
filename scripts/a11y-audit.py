@@ -59,6 +59,13 @@ DELETE_PROFILES = """async () => {
   return profiles.length;
 }"""
 
+DELETE_REVIEWER = """async () => {
+  const url = '/api/signs/lsec/content/reviewers';
+  for (const r of await (await fetch(url)).json()) {
+    if (r.name === 'Auditoría accesibilidad') await fetch(url + '/' + r.id, {method: 'DELETE'});
+  }
+}"""
+
 
 def mouse_only(page) -> list[dict]:
     """2.1.1: plain elements with a click handler, reported like a violation of axe."""
@@ -133,8 +140,32 @@ def walk(page, base: str, axe_source: str, label: str, record) -> None:
     page.wait_for_timeout(500)
     page.evaluate(DELETE_PROFILES)
 
-    # Validation tool: review screen and report (nothing is saved until «Guardar»).
+    # Validation, content: link just created, the reviewer's page and a sign as the teacher sees it.
     page.goto(base + "/validacion")
+    page.evaluate(DELETE_REVIEWER)
+    page.reload()
+    page.wait_for_selector("#vl-c-rows tr")
+    page.fill("#vl-c-name", "Auditoría accesibilidad")
+    page.check("[name=vl-c-role][value=deaf]")
+    page.click("#vl-c-new button")
+    page.wait_for_selector("#vl-c-link-box:not([hidden])")
+    record(f"/validacion enlace creado [{label}]", audit(page, axe_source))
+    link = page.input_value("#vl-c-link")
+    page.locator("#vl-c-rows button").first.click()
+    page.wait_for_timeout(800)
+    record(f"/validacion contenido, docente [{label}]", audit(page, axe_source))
+    page.goto("about:blank")
+    page.goto(base + "/validacion" + link[link.index("#"):])
+    page.wait_for_selector("#vl-c-form")
+    page.check("[name=q-other_way][value=yes]")
+    page.wait_for_timeout(800)
+    record(f"/validacion contenido, revisor [{label}]", audit(page, axe_source))
+    page.evaluate(DELETE_REVIEWER)
+    page.evaluate("localStorage.clear()")
+
+    # Validation, recognition: review screen and report (nothing is saved until «Guardar»).
+    page.goto("about:blank")
+    page.goto(base + "/validacion#reconocimiento")
     page.wait_for_selector("#vl-units .vl-unit")
     page.fill("#vl-reviewer", "Auditoría")
     page.locator("#vl-units input[type=checkbox]").first.check()

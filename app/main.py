@@ -20,7 +20,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.middleware.gzip import GZipMiddleware
 
-from app.api import attendance, diagnostics, landing, learning, lti, pages, panel, privacy, reviews, signs, ws
+from app.api import attendance, content_reviews, diagnostics, landing, learning, lti, pages, panel, privacy, reviews, signs, ws
 from app.config import settings
 from app.db import init_db
 from app.http_cache import IMMUTABLE, LONG, REVALIDATE, CachedStaticFiles, vendored_mediapipe_version
@@ -84,6 +84,7 @@ app.include_router(attendance.router)
 app.include_router(privacy.router)
 app.include_router(diagnostics.router)
 app.include_router(reviews.router)
+app.include_router(content_reviews.router)
 
 
 def _json_safe(value):
