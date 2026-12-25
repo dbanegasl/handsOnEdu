@@ -22,18 +22,22 @@
   const LS_PROFILES = 'ho.aula.profiles';
   const LS_CURRENT = 'ho.aula.current';
   const LS_MUTED = 'ho.aula.muted';
+  const LS_HAND = 'ho.aula.hand';   // {on, side, points} of the 3D hand
 
   const MODES = {
     lesson: { title: 'Lección', info: true, timeoutMs: 0, skipAfterMs: 6000, holdMs: 1200, hintAfterMs: 0 },
     quiz: { title: 'Evaluación', info: false, timeoutMs: HO.Curriculum.QUIZ.timeoutMs, skipAfterMs: 0, holdMs: HO.Curriculum.QUIZ.holdMs, hintAfterMs: -1 },
     review: { title: 'Repaso', info: false, timeoutMs: 15000, skipAfterMs: 0, holdMs: 1000, hintAfterMs: 6000 },
     spell: { title: 'Deletreo', info: false, timeoutMs: 0, skipAfterMs: 5000, holdMs: 700, hintAfterMs: 5000 },
+    // Free practice beside the 3D hand: no session, no attempts, nothing stored.
+    train: { title: 'Entrenamiento', info: true, timeoutMs: 0, skipAfterMs: 0, holdMs: 1200, hintAfterMs: 0 },
   };
 
   const C = HO.Curriculum;
   const A = {
     learner: null, catalog: null, templates: [], recognizer: null,
     progress: null, sessions: [], status: [], passed: new Set(),
+    visit: 0,                // changes when the camera is stopped: one that arrives later is switched off
     stream: null, source: null, ready: false, anim: null, lastHands: [],
     act: null, lastWord: null,
     teacher: UNLOCK_ALL,
@@ -347,6 +351,8 @@
 
     const box = $('au-units');
     box.innerHTML = '';
+    $('au-btn-train').hidden = !trainable().length;
+    $('au-train-sub').textContent = trainable().length + ' señas para comparar tu mano con la mano 3D, sin nota';
     A.status.forEach((st, i) => {
       const card = document.createElement('article');
       const focus = A.lti && A.lti.launch && A.lti.launch.unit === st.unit.id;
@@ -432,11 +438,13 @@
       const pool = words.length > 1 ? words.filter((w) => w.word !== A.lastWord) : words;
       const pick = pool[Math.floor(Math.random() * pool.length)];
       if (pick) { word = pick.word; items = pick.letters; activity = 'spell:' + word; A.lastWord = word; }
+    } else if (mode === 'train') {
+      items = trainable();
     }
     if (!items.length) { toast('No hay señas disponibles para esta actividad', true); return; }
 
-    let session;
-    try {
+    let session = { id: null };
+    if (mode !== 'train') try {
       session = await api('/api/sessions', {
         method: 'POST',
         body: JSON.stringify({ learner_id: A.learner.id, module: MODULE, activity: activity, language: LANG }),
@@ -449,6 +457,8 @@
     A.act = {
       mode: mode, cfg: MODES[mode], unit: opts.unit || null, word: word, items: items, idx: -1,
       results: [], sessionId: session.id, pending: [], verifier: null, itemStart: 0, phase: 'practice',
+      // Evaluation: signs seen with the 3D hand (also in the attempt just left) and the teacher's permission.
+      helpedSigns: new Set((session.details || {}).helped), helpCounts: !!(session.details || {}).hand_help,
       replay: () => startActivity(mode, opts),
     };
     $('au-act-title').textContent = MODES[mode].title + (opts.unit ? ' · ' + opts.unit.unit.title : word ? ' · ' + word : '')
@@ -463,6 +473,8 @@
     const act = A.act;
     const box = $('au-dots');
     box.innerHTML = '';
+    $('au-pick').hidden = act.mode !== 'train';
+    if (act.mode === 'train') { renderPicker(); return; }
     act.items.forEach((_, i) => {
       const d = document.createElement('span');
       const r = act.results[i];
@@ -490,6 +502,7 @@
     act.verifier = new C.HoldVerifier({ recognizer: A.recognizer, signId: id, holdMs: act.cfg.holdMs });
     act.itemShown = act.itemStart = performance.now();
     act.phase = 'practice';
+    act.helped = act.mode === 'quiz' && act.helpedSigns.has(id);
     renderPrompt(id);
     renderDots();
     announce('Seña ' + (act.idx + 1) + ' de ' + act.items.length + ': ' + sign(id).gloss + '.');
@@ -500,12 +513,14 @@
     const s = sign(id);
     $('au-gloss').textContent = s.gloss;
     $('au-desc').textContent = act.cfg.info ? (s.description || '') : '';
-    $('au-hint').textContent = act.cfg.hintAfterMs === 0 && s.hint ? '👉 ' + s.hint : '';
+    $('au-hint').textContent = act.cfg.hintAfterMs === 0 && s.hint ? 'Pista: ' + s.hint : '';
     $('au-feedback').innerHTML = '';
+    $('au-feedback').dataset.msgs = ''; // the same message for the next sign is written again
     $('au-meter-fill').style.width = '0%';
     $('au-ring-fill').style.strokeDashoffset = String(RING_CIRC);
     $('au-overlay').hidden = true;
     $('au-timer').hidden = !timeLimit(act.cfg);
+    $('au-btn-skip').textContent = act.mode === 'train' ? 'Siguiente ⏭' : 'Saltar ⏭';
     $('au-btn-skip').disabled = act.cfg.skipAfterMs > 0;
     const media = $('au-media');
     const info = act.cfg.info ? C.mediaInfo(s, { teacher: A.teacher }) : null;
@@ -525,6 +540,118 @@
       $('au-media-note').textContent = '';
     }
     drawReference(id, act.cfg.info || act.mode === 'review');
+    renderHand(id);
+  }
+
+  // ── 3D hand (ho-hand3d.js): how the sign is made, next to the camera ───────
+  // Remembered in the lesson; closed at each new sign where the learner is asked
+  // to remember it (evaluation, review, fingerspelling).
+
+  const hand = { panel: null, fix: new HO.Hand3D.Held(400), side: new HO.Hand3D.Steady(700), fingers: [] };
+  const handPrefs = () => lsGet(LS_HAND, null) || {};
+  const saveHand = (change) => lsSet(LS_HAND, Object.assign(handPrefs(), change));
+
+  /** Signs of the open units that the hand demonstrates and the engine recognizes. */
+  function trainable() {
+    const open = new Set(A.status.filter((u) => u.playable && !u.locked).flatMap((u) => u.available));
+    return A.catalog.signs.filter((s) => open.has(s.id) && HO.Hand3D.canShow(s, LANG)).map((s) => s.id);
+  }
+
+  function renderHand(id) {
+    const act = A.act, can = HO.Hand3D.canShow(sign(id), LANG);
+    act.handShown = can && (act.mode === 'train' ? act.handShown !== false : act.mode === 'lesson' && !!handPrefs().on);
+    $('au-btn-hand').hidden = !can;
+    $('au-hand-text').textContent = can ? '' : 'Esta seña aún no tiene demostración con la mano 3D.';
+    applyHand(id);
+  }
+
+  function applyHand(id) {
+    const act = A.act, on = act.handShown, box = $('au-hand');
+    $('au-btn-hand').setAttribute('aria-expanded', String(on));
+    $('au-btn-hand').textContent = on ? 'Ocultar la mano' : 'Ver cómo se hace';
+    if (act.mode === 'quiz' && !$('au-btn-hand').hidden) {
+      $('au-hand-text').textContent = act.helpCounts ? 'Tu docente te permite usarla: la seña suma igual.'
+        : act.helped ? 'Ya viste cómo se hace: esta seña no suma esta vez. Hazla para practicar.'
+          : 'Si la abres, esta seña no suma para aprobar. Úsala si la necesitas: las demás siguen sumando.';
+    }
+    box.hidden = !on;
+    document.querySelector('.au-act-layout').classList.toggle('with-hand', on);
+    hand.fingers = [];
+    hand.fix.reset();
+    if (!on) { if (hand.panel) hand.panel.fix([]); return; } // nothing moves behind the scenes
+    const prefs = handPrefs();
+    if (!hand.panel) {
+      hand.panel = HO.Hand3D.panel(box, {
+        lang: LANG, side: prefs.side, points: prefs.points, scale: 1.25,
+        name: (w) => 'Mano 3D: seña ' + sign(w.sign).gloss + ', mano ' + (w.side === 'left' ? 'izquierda' : 'derecha')
+          + '. ' + HO.Hand3D.yawText(w.yaw) + '. ' + (sign(w.sign).description || ''),
+        onChange: saveHand,
+      });
+      if (prefs.side) hand.panel.chosen = true;
+    }
+    hand.panel.sign(id, sign(id).validated ? '' : 'Borrador: esta seña aún no la revisa una persona intérprete.');
+  }
+
+  function toggleHand() {
+    const act = A.act;
+    if (!act || act.idx < 0 || act.phase === 'done') return;
+    act.handShown = !act.handShown;
+    const id = act.items[act.idx];
+    if (act.mode === 'quiz' && act.handShown && act.phase === 'practice') {
+      act.helped = true;
+      if (!act.helpedSigns.has(id)) {
+        act.helpedSigns.add(id);
+        // Written down now: it stays even if the learner leaves or closes the page.
+        api('/api/sessions/' + act.sessionId + '/help', { method: 'POST', body: JSON.stringify({ sign_id: id }) }).catch(() => { /* it also goes with the result */ });
+      }
+    }
+    if (act.mode === 'lesson') saveHand({ on: act.handShown });
+    applyHand(id);
+    if (act.mode === 'quiz' && act.handShown) announce($('au-hand-text').textContent);
+  }
+
+  function closeHand() {
+    if (hand.panel) hand.panel.close();
+    hand.panel = null;
+  }
+
+  /** The learner's hand against the 3D one: paint, on both, the finger the engine asks to correct. */
+  function compareHand(hands, st, now) {
+    const act = A.act;
+    if (!hand.panel || !act.handShown) return;
+    if (hands.length === 1) {
+      // MediaPipe names the hand it sees in the mirrored picture: the learner's right hand arrives as 'Left'.
+      const side = hand.side.update(hands[0].handedness === 'Left' ? 'right' : 'left', now);
+      if (side) hand.panel.side(side);
+    }
+    const before = hand.fix.keys, shape = sign(act.items[act.idx]).handshape, right = st.holding || st.done;
+    const fix = hand.fix.update(hands.length && !right ? st.fix : [], now, right);
+    if (fix === before) return;
+    hand.fingers = Array.from(new Set(fix.flatMap((k) => HO.Hand3D.fingersOf(k, shape))));
+    hand.panel.fix(fix, shape);
+  }
+
+  // ── Training (free practice) ───────────────────────────────────────────────
+
+  function renderPicker() {
+    const act = A.act, box = $('au-pick');
+    act.hits = act.hits || {};
+    if (box.children.length !== act.items.length) {
+      box.innerHTML = '';
+      act.items.forEach((id, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.addEventListener('click', () => { A.act.idx = i - 1; nextItem(); }); // the buttons outlive the activity that made them
+        box.appendChild(b);
+      });
+    }
+    act.items.forEach((id, i) => {
+      const b = box.children[i], n = act.hits[id] || 0;
+      b.textContent = sign(id).gloss + (n ? ' ✓' + n : '');
+      b.setAttribute('aria-label', 'Seña ' + sign(id).gloss + (n ? ', ' + n + (n === 1 ? ' vez' : ' veces') + ' bien' : ''));
+      b.setAttribute('aria-pressed', String(i === act.idx));
+      if (i === act.idx) box.scrollLeft = b.offsetLeft - box.offsetLeft - box.clientWidth / 2 + b.offsetWidth / 2; // one row on phones
+    });
   }
 
   /** Draw the first frame of a teacher-recorded template as a reference skeleton. */
@@ -565,6 +692,7 @@
       fb.innerHTML = '';
       for (const m of msgs) { const li = document.createElement('li'); li.textContent = m; fb.appendChild(li); }
     }
+    compareHand(hands, st, performance.now());
     if (st.done) completeItem(true);
   }
 
@@ -581,7 +709,7 @@
     if (act.cfg.skipAfterMs && shown >= act.cfg.skipAfterMs) $('au-btn-skip').disabled = false;
     if (act.cfg.hintAfterMs > 0 && shown >= act.cfg.hintAfterMs && !$('au-hint').textContent) {
       const s = sign(act.items[act.idx]);
-      if (s.hint) $('au-hint').textContent = '👉 ' + s.hint;
+      if (s.hint) $('au-hint').textContent = 'Pista: ' + s.hint;
     }
     const limit = timeLimit(act.cfg);
     if (limit) {
@@ -597,8 +725,9 @@
     const id = act.items[act.idx];
     const ms = Math.round(performance.now() - act.itemStart);
     const conf = Math.min(1, Math.max(0, act.verifier.bestScore));
-    act.results[act.idx] = { sign_id: id, correct: correct };
-    sendAttempts([{ sign_id: id, correct: correct, confidence: Math.round(conf * 1000) / 1000, response_ms: ms }]);
+    if (act.mode === 'train') { trainStep(id, correct); return; }
+    act.results[act.idx] = Object.assign({ sign_id: id, correct: correct }, act.helped ? { helped: true } : {});
+    sendAttempts([Object.assign({ confidence: Math.round(conf * 1000) / 1000, response_ms: ms }, act.results[act.idx])]);
     play(correct ? 'ding' : 'buzz');
     const ov = $('au-overlay');
     ov.hidden = false;
@@ -607,6 +736,27 @@
     announce(correct ? 'Correcto.' : 'No reconocida: ' + sign(id).gloss + '.');
     renderDots();
     setTimeout(() => { if (A.act === act) { ov.hidden = true; nextItem(); } }, FEEDBACK_MS);
+  }
+
+  /** Training: a hit stays on the same sign; «Siguiente» goes on. */
+  function trainStep(id, correct) {
+    const act = A.act;
+    const go = () => {
+      if (A.act !== act || act.phase !== 'feedback') return; // left, or another sign was picked meanwhile
+      $('au-overlay').hidden = true;
+      if (correct) act.idx -= 1;
+      else if (act.idx + 1 >= act.items.length) act.idx = -1;
+      nextItem();
+    };
+    if (!correct) { go(); return; }
+    act.hits[id] = (act.hits[id] || 0) + 1;
+    play('ding');
+    const ov = $('au-overlay');
+    ov.hidden = false;
+    ov.className = 'au-overlay ok';
+    ov.textContent = '✔ ¡Bien!';
+    announce('Correcto.');
+    setTimeout(go, FEEDBACK_MS);
   }
 
   function sendAttempts(batch) {
@@ -623,14 +773,16 @@
       } catch (_) { /* best effort */ }
     }
     const done = act.results.filter(Boolean);
-    const score = done.filter((r) => r.correct).length;
+    const completed = done.length === act.items.length;
+    if (act.helped && !completed && !act.results[act.idx]) done.push({ sign_id: act.items[act.idx], correct: false, helped: true }); // left with the hand open
+    const score = C.points(done, act.helpCounts);
     try {
       await api('/api/sessions/' + act.sessionId + '/finish', {
         method: 'POST',
         body: JSON.stringify({
           score: score,
           max_score: act.items.length,
-          details: { mode: act.mode, unit: act.unit ? act.unit.unit.id : null, word: act.word, items: done, completed: done.length === act.items.length,
+          details: { mode: act.mode, unit: act.unit ? act.unit.unit.id : null, word: act.word, items: done, completed: completed,
             no_time_limit: !!(act.cfg.timeoutMs && noTimeLimit()) },
         }),
       });
@@ -644,6 +796,7 @@
     const act = A.act;
     act.phase = 'done';
     stopCamera();
+    closeHand();
     const score = await closeSession(act);
     const ratio = score / act.items.length;
     const g = C.grade(ratio);
@@ -651,7 +804,8 @@
     gradeEl.textContent = act.mode === 'quiz' ? g.letter : Math.round(ratio * 100) + '%';
     gradeEl.className = 'au-grade' + (g.passed ? ' pass' : '') + (act.mode === 'quiz' ? '' : ' pct');
     let title = g.label;
-    let sub = score + ' de ' + act.items.length + ' correctas.';
+    const notCounted = act.results.some((r) => r && r.correct && r.helped && !act.helpCounts);
+    let sub = score + ' de ' + act.items.length + (notCounted ? ' suman para aprobar.' : ' correctas.');
     if (act.mode === 'quiz') {
       const wasPassed = A.passed.has(act.unit.unit.id);
       if (g.passed && !wasPassed) {
@@ -666,6 +820,8 @@
       title = ratio === 1 ? '¡Lección completada!' : 'Lección terminada';
       sub += ' Cuando te sientas listo/a, haz la evaluación.';
     }
+    $('au-res-help').hidden = !act.results.some((r) => r && r.helped);
+    $('au-res-help').textContent = helpText(act);
     $('au-res-title').textContent = title;
     $('au-res-sub').textContent = sub;
     const list = $('au-res-items');
@@ -673,8 +829,9 @@
     act.items.forEach((id, i) => {
       const li = document.createElement('li');
       const r = act.results[i];
-      li.className = r && r.correct ? 'ok' : 'bad';
-      li.textContent = (r && r.correct ? '✔ ' : '✘ ') + sign(id).gloss;
+      const kept = r && r.correct && r.helped && !act.helpCounts;
+      li.className = kept ? 'helped' : r && r.correct ? 'ok' : 'bad';
+      li.textContent = (r && r.correct ? '✔ ' : '✘ ') + sign(id).gloss + (kept ? ' (con ayuda, no suma)' : r && r.helped ? ' (con ayuda)' : '');
       list.appendChild(li);
     });
     $('au-res-lms').hidden = true;
@@ -682,13 +839,25 @@
     if (A.lti && act.mode === 'quiz') syncGrade(act.sessionId);
   }
 
+  /** Results: which signs did not count because of the 3D hand, and what to do about it. */
+  function helpText(act) {
+    const names = (list) => list.map((id) => '«' + sign(id).gloss + '»').join(', ').replace(/, ([^,]*)$/, ' y $1');
+    const made = Array.from(new Set(act.results.filter((r) => r && r.helped && r.correct).map((r) => r.sign_id)));
+    if (act.helpCounts) return 'Usaste la mano 3D con permiso de tu docente: esas señas suman igual.';
+    if (!made.length) return 'Las señas en las que abriste la mano 3D no suman esta vez. Practícalas en Entrenamiento y vuelve a intentarlo.';
+    return names(made) + (made.length === 1 ? ' te salió bien, pero no suma' : ' te salieron bien, pero no suman')
+      + ' porque abriste la mano 3D para verla' + (made.length === 1 ? '' : 's') + '. Usarla está bien: así se aprende. Cuando te ' + (made.length === 1 ? 'salga' : 'salgan')
+      + ' sin mirarla, repite la evaluación y ' + (made.length === 1 ? 'sumará.' : 'sumarán.');
+  }
+
   async function exitActivity() {
     const act = A.act;
-    if (act && act.phase !== 'done') {
+    closeHand();
+    if (act && act.mode !== 'train' && act.phase !== 'done') {
       act.phase = 'done';
       A.act = null;
       stopCamera();
-      if (act.results.length) await closeSession(act);
+      if (act.results.length || act.helped) await closeSession(act);
       else {
         try { await api('/api/sessions/' + act.sessionId + '/finish', { method: 'POST', body: JSON.stringify({ score: 0, max_score: act.items.length, details: { mode: act.mode, abandoned: true } }) }); } catch (_) { /* */ }
       }
@@ -709,11 +878,18 @@
 
   async function startCamera() {
     if (A.stream) return;
+    const mine = A.visit;
     setCamStatus('connecting');
     try {
-      A.stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
-      video.srcObject = A.stream;
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
+      if (mine !== A.visit) { // left while the browser was asking
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      A.stream = stream;
+      video.srcObject = stream;
       await video.play();
+      if (mine !== A.visit) return;
       canvas.width = video.videoWidth || 640;
       canvas.height = video.videoHeight || 480;
       document.querySelector('.au-cam').classList.toggle('portrait', canvas.height > canvas.width);
@@ -728,6 +904,7 @@
       A.source.connect();
       loop();
     } catch (err) {
+      if (mine !== A.visit) return;
       $('au-cam-status').textContent = '⚠️ Cámara no disponible: ' + err.message;
       toast('Necesitas permitir la cámara para practicar', true);
     }
@@ -740,9 +917,11 @@
     HO.drawMirroredVideo(ctx, video, canvas.width, canvas.height);
     A.source.sendFrame(canvas, 0.6);
     for (const h of A.lastHands) HO.drawSkeleton(ctx, h.landmarks, canvas.width, canvas.height);
+    if (hand.fingers.length && A.lastHands.length === 1) HO.Hand3D.paintFingers(ctx, A.lastHands[0].landmarks, hand.fingers, canvas.width, canvas.height);
   }
 
   function stopCamera() {
+    A.visit++;
     if (A.anim) cancelAnimationFrame(A.anim);
     A.anim = null;
     if (A.source) A.source.close();
@@ -763,10 +942,12 @@
     $('au-profile-form').addEventListener('submit', createProfile);
     $('au-learner').addEventListener('click', () => {
       if (A.lti) return; // identity comes from the LMS
-      stopCamera(); A.act = null; renderProfiles(); show('screen-profile');
+      stopCamera(); closeHand(); A.act = null; renderProfiles(); show('screen-profile');
     });
     $('au-btn-review').addEventListener('click', () => startActivity('review'));
     $('au-btn-spell').addEventListener('click', () => startActivity('spell'));
+    $('au-btn-train').addEventListener('click', () => startActivity('train'));
+    $('au-btn-hand').addEventListener('click', toggleHand);
     $('au-btn-exit').addEventListener('click', exitActivity);
     $('au-btn-skip').addEventListener('click', () => completeItem(false));
     $('au-btn-path').addEventListener('click', () => goPath());

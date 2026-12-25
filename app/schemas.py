@@ -66,6 +66,11 @@ class AttemptIn(BaseModel):
     correct: bool
     confidence: Annotated[float | None, Field(ge=0, le=1)] = None
     response_ms: Annotated[int | None, Field(ge=0)] = None
+    helped: bool = False  # made with the 3D hand open: see app/api/learning.py
+
+
+class HelpIn(BaseModel):
+    sign_id: Annotated[str, Field(min_length=1, max_length=64)]
 
 
 class AttemptsBatch(BaseModel):
@@ -213,6 +218,7 @@ class DeepLinkIn(BaseModel):
     units: Annotated[list[str], Field(max_length=20)] = []
     course: bool = False
     graded: bool = True
+    hand_help: bool = False  # adaptation: signs made with the 3D hand count in the evaluation
 
 
 class DeepLinkOut(BaseModel):

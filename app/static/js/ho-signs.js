@@ -560,12 +560,12 @@
 
   /**
    * Is the learner currently producing `signId`?
-   * Returns {ok, score, rank, best, feedback: string[]}.
+   * Returns {ok, score, rank, best, feedback: string[], fix: string[]} (`fix`: keys of scoreSpec's checks).
    */
   SignRecognizer.prototype.verify = function (hands, signId, options) {
     options = options || {};
     const sign = this.signs[signId];
-    if (!sign) return { ok: false, score: 0, rank: -1, best: null, feedback: [] };
+    if (!sign) return { ok: false, score: 0, rank: -1, best: null, feedback: [], fix: [] };
     const candidates = options.candidates || this.candidatesFor(signId);
     const ranked = sign.kind === 'dynamic'
       ? this.scoreDynamic({ candidates: candidates })
@@ -576,14 +576,15 @@
     const score = mine ? mine.score : 0;
     const ok = !!mine && score >= CFG.acceptScore && (idx === 0 || best.score - score < CFG.tieMargin);
     const feedback = [];
+    const fix = []; // which check each message comes from: the 3D hand paints that finger
     if (!ok && mine && mine.spec) {
-      for (const c of mine.spec.checks) if (c.score < 0.5 && feedback.length < 2) feedback.push(c.message);
+      for (const c of mine.spec.checks) if (c.score < 0.5 && feedback.length < 2) { feedback.push(c.message); fix.push(c.key); }
     }
     if (!ok && !feedback.length && best && best.sign_id !== signId && best.score >= CFG.acceptScore) {
       const g = this.signs[best.sign_id];
       feedback.push('Se parece a «' + (g ? g.gloss : best.sign_id) + '»');
     }
-    return { ok: ok, score: score, rank: idx, best: best, feedback: feedback };
+    return { ok: ok, score: score, rank: idx, best: best, feedback: feedback, fix: fix };
   };
 
   // ── Dynamic: live history + DTW ────────────────────────────────────────────

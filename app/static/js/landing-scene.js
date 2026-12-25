@@ -20,6 +20,7 @@
   const TILE_SPAN = 1.62;      // width of a tile in hand lengths
   const CAMERA = 2300;         // px from the wall
   const MAX_PRINTS = 420;
+  const NO_MARKS = new Float32Array(5);
 
   // ── Shaders ────────────────────────────────────────────────────────────────
 
@@ -208,17 +209,18 @@ void main(){
 
   const HAND_VS = `#version 300 es
 ${SKIN}
-uniform vec4 uEye; uniform vec2 uHalf, uMid; out vec3 vP, vN, vRest;
-void main(){ vec3 p,n; skin(p,n); vP=p; vN=n; vRest=aPos; float w=uEye.z-p.z; gl_Position=vec4(((p.xy-uEye.xy)*uEye.z+(uEye.xy-uMid)*w)/uHalf,(1.-2.*(p.z+400.)/1800.)*w,w); }`;
+uniform vec4 uEye; uniform vec2 uHalf, uMid; uniform float uMark[5]; out vec3 vP, vN, vRest; out float vMark;
+float marked(uint j, float w){ int i=int(j); if(i<5) return i>1?w*uMark[0]:0.; return (i-5)%5>0?w*uMark[(i-5)/5+1]:0.; } // the finger, without its bone inside the palm
+void main(){ vec3 p,n; skin(p,n); vMark=marked(aJoint.x,aWeight.x)+marked(aJoint.y,aWeight.y)+marked(aJoint.z,aWeight.z)+marked(aJoint.w,aWeight.w); vP=p; vN=n; vRest=aPos; float w=uEye.z-p.z; gl_Position=vec4(((p.xy-uEye.xy)*uEye.z+(uEye.xy-uMid)*w)/uHalf,(1.-2.*(p.z+400.)/1800.)*w,w); }`;
   const HAND_FS = `#version 300 es
-precision highp float; in vec3 vP, vN, vRest; out vec4 o; ${LIGHT}
-uniform sampler2D uWall; uniform vec4 uEye; uniform vec3 uInkA, uInkB, uPlaster, uOutline, uSunTint; uniform float uFlow, uWet, uNight, uSeed, uDip;
+precision highp float; in vec3 vP, vN, vRest; in float vMark; out vec4 o; ${LIGHT}
+uniform sampler2D uWall; uniform vec4 uEye; uniform vec3 uMarkInk, uInkA, uInkB, uPlaster, uOutline, uSunTint; uniform float uFlow, uWet, uNight, uSeed, uDip;
 const vec4 RUNS[6]=vec4[6](vec4(-2.5,.0016,.014,0.),vec4(-1.75,.0011,.006,0.),vec4(-.55,.0018,.021,0.),vec4(.35,.0012,.009,0.),vec4(1.25,.0016,.017,0.),vec4(2.35,.0011,.007,0.));
 float win(vec3 r, vec3 d, vec2 s){ vec3 x=normalize(cross(vec3(0.,1.,0.),d)), y=cross(d,x); float k=dot(r,d); if(k<=0.) return 0.; vec2 q=vec2(dot(r,x),dot(r,y))/k;
   vec2 a=smoothstep(s+.05,s-.05,abs(q)); vec2 m=smoothstep(.012,.045,abs(abs(q)-vec2(0.,s.y*.33))); return a.x*a.y*m.x*m.y; }
 void main(){
   vec3 N=normalize(vN), V=normalize(vec3(uEye.xy,uEye.z)-vP);
-  if(uFlat>.5){ float e=smoothstep(.34,.22,abs(dot(N,V))); o=vec4(mix(uInkB,uOutline,e),1.); return; }
+  if(uFlat>.5){ float e=smoothstep(.34,.22,abs(dot(N,V))); o=vec4(mix(mix(uInkB,uMarkInk,step(.5,vMark)),uOutline,e),1.); return; }
   vec4 t=texture(uWall,vRest.xy*vec2(5.,3.)+vRest.z*2.+uSeed), t2=texture(uWall,vRest.xy*vec2(15.,8.)+vRest.z*4.);
   // The plaster hand was dipped to the wrist: an uneven line with a few runs.
   float ang=atan(vRest.x+.009,vRest.z+.036), line=uDip-.007*(t.b-.5)-.0035*sin(ang*3.+1.), run=1.;
@@ -228,6 +230,7 @@ void main(){
   float flow=(vRest.y+.09)/.23+(t.b-.5)*.10+(t2.b-.5)*.05; float mixv=smoothstep(-.012,.012,uFlow*1.25-.12-flow);
   vec3 ink=lin(mix(uInkA,uInkB,mixv)); float front=exp(-pow((uFlow*1.25-.12-flow)/.035,2.))*step(.001,uFlow)*step(uFlow,.999);
   vec3 alb=mix(lin(uPlaster),ink*(1.+(t.a-.5)*.20),painted);
+  float mark=smoothstep(.44,.56,vMark+(t.b-.5)*.16); alb=mix(alb,lin(uMarkInk)*(1.+(t.a-.5)*.20),mark); painted=max(painted,mark); // fingers in another paint (hand.marks)
   vec3 gx=vec3((t.rg-.5)*.30+(t2.rg-.5)*.05,0.); N=normalize(N+(gx-N*dot(gx,N))*mix(.35,.55,painted));
   vec3 L=normalize(uSun); float nl=dot(N,L), nv=max(dot(N,V),0.); float sh=sunlight(vP+normalize(vN)*uMap.z*.022,uMap.z*.010);
   float wrap=clamp((nl+.28)/1.28,0.,1.); float dif=wrap*wrap*mix(.0,1.,sh);
@@ -355,10 +358,11 @@ void main(){ float d=length(vec2(vP.x-clamp(vP.x,0.,vL),vP.y))-vK.x; float aa=.8
 
   Scene.prototype._build = function (hand, options) {
     const gl = this.gl, P = this._programs = {};
+    const only = options.programs; // a box with just the hand (ho-hand3d.js) does not build the ones for prints
     this._pending = Object.entries({
       wallHeight: [FULL, WALL_HEIGHT], printHeight: [FULL, PRINT_HEIGHT], relief: [FULL, RELIEF], print: [PRINT_VS, PRINT_FS],
       wash: [WASH_VS, WASH_FS], depth: [DEPTH_VS, DEPTH_FS], wall: [FULL, WALL_FS], hand: [HAND_VS, HAND_FS], mark: [MARK_VS, MARK_FS],
-    }).map(([name, src]) => { P[name] = program(gl, src[0], src[1]); return name; });
+    }).filter(([name]) => !only || only.includes(name)).map(([name, src]) => { P[name] = program(gl, src[0], src[1]); return name; });
 
     const mesh = gl.createBuffer(), index = gl.createBuffer();
     this.handVao = gl.createVertexArray();
@@ -637,7 +641,8 @@ void main(){ float d=length(vec2(vP.x-clamp(vP.x,0.,vL),vP.y))-vK.x; float aa=.8
 
   /**
    * view: {x, y, w, h (page px), sun [x,y,z], sunTint, lamp {x,y,z,power}, band (page y)}
-   * hand: {x, y (page px, palm), z, size, rot, pose, mirror, arm, inkA, inkB, flow, wet, dip, points 0–1} or null
+   * hand: {x, y (page px, palm), z, size, rot, pose, mirror, arm, inkA, inkB, flow, wet, dip, points 0–1,
+   *   marks [thumb … little finger, 0–1], markInk} or null
    */
   Scene.prototype.render = function (view, prints, washes, version, hand) {
     const gl = this.gl, look = this.look, w = this.canvas.width, h = this.canvas.height;
@@ -693,6 +698,7 @@ void main(){ float d=length(vec2(vP.x-clamp(vP.x,0.,vL),vP.y))-vK.x; float aa=.8
     gl.uniform3fv(u.uSunTint, view.sunTint);
     gl.uniform1f(u.uFlow, hand.flow == null ? 1 : hand.flow); gl.uniform1f(u.uWet, hand.wet == null ? 1 : hand.wet);
     gl.uniform1f(u.uNight, look.night ? 1 : 0); gl.uniform1f(u.uSeed, 0.37); gl.uniform1f(u.uDip, hand.dip == null ? -0.068 : hand.dip);
+    gl.uniform1fv(u.uMark, hand.marks || NO_MARKS); gl.uniform3fv(u.uMarkInk, hand.markInk || hand.inkB);
     this._drawHand(u, arm);
     if (hand.points > 0) this._drawPoints(view, hand, eye);
   };

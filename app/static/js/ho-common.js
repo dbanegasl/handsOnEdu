@@ -36,6 +36,25 @@
     ok: 'OK 👌',
   };
 
+  // ── Pictures of a hand instead of hand emojis (static/hand3d, scripts/hand3d) ─
+  const GESTURE_HAND = {
+    fist: 'fist', open_hand: 'five', pointing: 'one', peace: 'two', thumbs_up: 'thumbs-up', shaka: 'call', i_love_you: 'ily', ok: 'ok',
+    '1_fingers': 'one', '2_fingers': 'two', '3_fingers': 'three', '4_fingers': 'four', '5_fingers': 'five',
+  };
+  /** <img> of a hand. Decorative by default: the text next to it says the same; `alt` when it stands alone. */
+  function handIcon(name, alt) {
+    return '<img class="ho-hand" src="/static/hand3d/icon-' + name + '.webp" alt="' + (alt || '') + '" width="24" height="24">';
+  }
+  /** Text of our own (never from a person) with {three}, {fist}… replaced by their pictures. */
+  function handText(text) {
+    return text.replace(/\{([a-z-]+)\}/g, (_, name) => handIcon(name));
+  }
+  /** gestureLabel() without its emoji, to go beside a picture. */
+  function gestureName(gesture) {
+    if (gesture === 'i_love_you') return 'Te amo (seña de Estados Unidos)';
+    return gestureLabel(gesture).replace(/\s*[^\p{L}\p{N}\s—]+$/u, '');
+  }
+
   /** Human-readable Spanish label for a gesture string. */
   function gestureLabel(gesture) {
     if (!gesture) return '—';
@@ -355,6 +374,10 @@
     GESTURE_EMOJI: GESTURE_EMOJI,
     GESTURE_LABELS_ES: GESTURE_LABELS_ES,
     gestureLabel: gestureLabel,
+    gestureName: gestureName,
+    GESTURE_HAND: GESTURE_HAND,
+    handIcon: handIcon,
+    handText: handText,
     drawMirroredVideo: drawMirroredVideo,
     drawSkeleton: drawSkeleton,
     HandSocket: HandSocket,

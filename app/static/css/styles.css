@@ -677,6 +677,10 @@ body.dark .btn-outline {
   border: 1px solid var(--dark-border);
 }
 
+/* Pictures of a hand instead of hand emojis (HO.handIcon): as big as the text around them */
+.ho-hand { width: 1.35em; height: 1.35em; vertical-align: -0.32em; }
+.tab-icon .ho-hand { width: 2em; height: 2em; }
+
 .results-placeholder {
   display: flex;
   align-items: center;

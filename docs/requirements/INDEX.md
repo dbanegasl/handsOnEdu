@@ -1,6 +1,6 @@
 # 📋 Índice de Requisitos — HandsOnEdu
 
-> **Última actualización:** 2026-12-24
+> **Última actualización:** 2026-12-25
 
 Este documento es el **backlog maestro** del proyecto HandsOnEdu. Registra todos los requisitos funcionales, mejoras y deuda técnica pendientes, con su prioridad, estado y módulo asociado.
 
@@ -36,7 +36,7 @@ Este documento es el **backlog maestro** del proyecto HandsOnEdu. Registra todos
 | [REQ-017](./REQ-017-sign-recognition-engine.md) | Motor de reconocimiento de señas + Estudio de Señas (LSEC) | Feature | Alta | ✅ Hecho (contenido por validar) | Global / Señas |
 | [REQ-018](./REQ-018-aula-de-senas.md) | Aula de Señas: currículo, práctica y evaluación | Feature | Alta | ✅ Hecho | Aula de Señas (nuevo) |
 | [REQ-019](./REQ-019-lti13-moodle.md) | Integración LTI 1.3 con Moodle (SSO + notas AGS) | Feature | Alta | ✅ Hecho (probado con Moodle 4.5.4; falta piloto institucional) | Global / Integraciones |
-| [REQ-020](./REQ-020-videos-ia-validados.md) | Videos de referencia generados con IA y validados por intérprete | Feature | Alta | 🔄 En progreso (falta producir y validar) | Aula / Contenido LSEC |
+| [REQ-020](./REQ-020-videos-ia-validados.md) | Referencia visual de cada seña: avatar 3D propio y video de una persona como segunda opción (reemplaza al video con IA) | Feature | Alta | 🔄 En progreso (20 señas de una mano, sin revisar) | Aula / Contenido LSEC |
 | [REQ-021](./REQ-021-privacidad-datos.md) | Privacidad: aviso, descarga y borrado de los datos del estudiante, plazo de conservación | Feature | Alta | ✅ Hecho (v0.20.0) | Global / Aula |
 | [REQ-022](./REQ-022-diagnostico-equipos.md) | Diagnóstico de equipos antes de la clase (`/diagnostico` + resumen en el panel) | Feature | Alta | ✅ Hecho (v0.21.0) | Global / Panel |
 | [REQ-023](./REQ-023-validacion-interprete.md) | Validación de señas con intérprete (`/validacion`: contenido, acepta bien hecha, rechaza mal hecha → catálogo) | Feature | Alta | ✅ Hecho (v0.22.0) | Contenido / Aula |

@@ -3,7 +3,7 @@
 Accessibility audit (NTE INEN-ISO/IEC 40500 ≈ WCAG 2.0, levels A and AA) of the
 HandsOnEdu pages with axe-core in a real browser, in light and dark mode, on a
 desktop and a phone-sized window — including the states a learner reaches
-(Aula: profile, route, lesson; validation: review and report; device check:
+(Aula: profile, route, lesson, training; validation: review and report; device check:
 result). The landing page is also checked against WCAG 2.2 A/AA in each of its
 contrast modes. It also looks for what axe does not see: things that answer to
 the mouse and the keyboard cannot reach. Exits 1 if there is any violation.
@@ -122,6 +122,13 @@ def walk(page, base: str, axe_source: str, label: str, record) -> None:
     page.wait_for_selector("#screen-activity.active", timeout=30000)
     page.wait_for_timeout(4000)
     record(f"/aula lección [{label}]", audit(page, axe_source))
+    page.click("#au-btn-exit")
+    page.wait_for_timeout(500)
+    page.wait_for_selector("#screen-path.active")
+    page.click("#au-btn-train")  # opens with the 3D hand and its controls (or its pictures, without a GPU)
+    page.wait_for_selector("#au-hand :is(canvas, img):visible")
+    page.wait_for_timeout(1500)
+    record(f"/aula entrenamiento [{label}]", audit(page, axe_source))
     page.click("#au-btn-exit")
     page.wait_for_timeout(500)
     page.evaluate(DELETE_PROFILES)
