@@ -97,6 +97,17 @@ def fetch_roster(db: Session, platform: LtiPlatform, memberships_url: str) -> li
     return members
 
 
+# ── Permissions of the teacher ───────────────────────────────────────────────
+
+HAND_HELP = "hand_help"  # custom parameter of the LMS activity, like `unit`: only a teacher can set it
+
+
+def hand_help_allowed(launch: LtiLaunch | None) -> bool:
+    """Adaptation: in this activity, signs made with the 3D hand count in the evaluation."""
+    value = ((launch and launch.custom) or {}).get(HAND_HELP, "")
+    return str(value).strip().lower() in {"1", "true", "si", "sí", "yes"}
+
+
 # ── AGS score publishing ─────────────────────────────────────────────────────
 
 def gradable(launch: LtiLaunch, sess: ActivitySession) -> str | None:
@@ -206,14 +217,14 @@ def deep_linking_response(db: Session, launch: LtiLaunch, items: list[dict]) -> 
     return keys.sign(db, claims), settings_["deep_link_return_url"]
 
 
-def unit_content_item(unit: dict, graded: bool) -> dict:
+def unit_content_item(unit: dict, graded: bool, hand_help: bool = False) -> dict:
     title = f"Aula de Señas · {unit['title']}"
     item = {
         "type": "ltiResourceLink",
         "title": title,
         "text": "Lección y evaluación de la unidad con reconocimiento de señas en vivo (HandsOnEdu).",
         "url": f"{config.settings.public_base_url}/lti/launch",
-        "custom": {"unit": unit["id"]},
+        "custom": {"unit": unit["id"], **({HAND_HELP: "1"} if hand_help else {})},
     }
     if graded:
         item["lineItem"] = {
@@ -225,12 +236,12 @@ def unit_content_item(unit: dict, graded: bool) -> dict:
     return item
 
 
-def course_content_item() -> dict:
+def course_content_item(hand_help: bool = False) -> dict:
     return {
         "type": "ltiResourceLink",
         "title": "Aula de Señas (curso completo)",
         "text": "Ruta completa de aprendizaje de lengua de señas con progreso del estudiante (HandsOnEdu).",
         "url": f"{config.settings.public_base_url}/lti/launch",
-        "custom": {},
+        "custom": {HAND_HELP: "1"} if hand_help else {},
     }
 

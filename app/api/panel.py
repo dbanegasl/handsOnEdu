@@ -440,6 +440,9 @@ def learner_detail(learner_id: str, language: str = Query("lsec"), scope: Scope 
             "score": s.score, "max_score": s.max_score, "pct": _pct(s),
             # The learner turned the per-sign time limit off (accessibility, WCAG 2.2.1).
             "no_time_limit": bool(isinstance(s.details, dict) and s.details.get("no_time_limit")),
+            # Signs of an evaluation seen with the 3D hand: they do not count unless the teacher allowed it.
+            "helped": [signs_by_id.get(i, {}).get("gloss", i) for i in (s.details or {}).get("helped", [])],
+            "hand_help": bool((s.details or {}).get("hand_help")),
             "grade": ({"status": latest[s.id].status, "score_given": latest[s.id].score_given,
                        "detail": latest[s.id].detail} if s.id in latest else None),
         } for s in sessions[:200]],

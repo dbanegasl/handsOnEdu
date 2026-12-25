@@ -40,7 +40,19 @@ Las señas con movimiento se confirman cuando la verificación DTW acierta, sin 
 
 **Accesibilidad:** al cambiar de pantalla, el foco pasa al título. Una región `aria-live` anuncia cada seña («Seña 2 de 5: U») y el resultado. Todo se maneja con el teclado. Ver [accesibilidad](../accessibility.md).
 
-4. **Resultados:** nota (A–D en evaluaciones, % en el resto) y detalle por seña.
+4. **Resultados:** nota (A–D en evaluaciones, % en el resto) y detalle por seña. En la evaluación dice qué señas no sumaron por la ayuda y por qué.
+
+## Mano 3D
+
+El botón *Ver cómo se hace* abre una mano 3D junto a la cámara (`ho-hand3d.js`). Muestra la seña elegida, siempre bien hecha, y pinta el dedo que la persona debe corregir. Se gira, se cambia de mano y se ven sus 21 puntos. Empieza cerrada, también en la lección, y no se descarga hasta abrirla. Sin 3D en el equipo salen imágenes fijas. Hay 20 señas y son **borrador sin revisar** (REQ-020).
+
+**Entrenamiento** (botón de la ruta) es práctica libre con la mano abierta: no se guarda ni se califica.
+
+**En la evaluación, la seña hecha con la mano 3D no suma para aprobar.** Eso alcanza al puntaje, la nota que va a Moodle, el desbloqueo de la unidad y el dominio de la seña (que no sube ni baja). La persona lo lee antes de abrirla. En lección, repaso, deletreo y Entrenamiento no tiene consecuencias.
+
+- **Adaptación:** el docente puede permitirla en una actividad de Moodle (`hand_help=1`, ver [la integración](../moodle-integration.md)). Entonces suma. Los perfiles sin Moodle no tienen hoy ese permiso.
+- **La marca se guarda al abrir la mano.** Si la persona sale y vuelve a la misma evaluación en menos de 1 hora, sigue. Se borra al terminarla o al empezar otra actividad guardada.
+- **La cuenta la hace el servidor** (`_quiz_result` en `app/api/learning.py`), no el navegador. Las evaluaciones guardadas antes de esta regla conservan su nota.
 
 ## Reglas de progreso
 
@@ -54,8 +66,9 @@ Las señas con movimiento se confirman cuando la verificación DTW acierta, sin 
 | Endpoint | Cuándo |
 |----------|--------|
 | `POST /api/sessions` | Al empezar una actividad (`module = "aula_senas"`, `activity = lesson:u1 / quiz:u1 / review / spell:OSO`) |
-| `POST /api/sessions/{id}/attempts` | Tras cada seña: `correct`, `confidence` (mejor puntaje), `response_ms` |
-| `POST /api/sessions/{id}/finish` | Al terminar o salir: `score`, `max_score`, `details` (ítems, unidad, palabra, si se completó, `no_time_limit`) |
+| `POST /api/sessions/{id}/help` | Al abrir la mano 3D en una evaluación: `sign_id`. Queda en `details.helped` |
+| `POST /api/sessions/{id}/attempts` | Tras cada seña: `correct`, `confidence` (mejor puntaje), `response_ms`, `helped` (en la evaluación) |
+| `POST /api/sessions/{id}/finish` | Al terminar o salir: `score`, `max_score`, `details` (ítems, unidad, palabra, si se completó, `no_time_limit`). En la evaluación con ayuda, el servidor añade `helped` y `hand_help` (si el docente la permitió) y descuenta |
 
 Si un envío de intento falla se reintenta al cerrar la sesión.
 

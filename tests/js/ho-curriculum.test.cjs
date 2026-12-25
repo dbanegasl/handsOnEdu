@@ -118,6 +118,21 @@ test('buildQuiz covers every sign and pads small units without back-to-back repe
   assert.deepEqual(C.buildQuiz([], 5), []);
 });
 
+test('signs made with the 3D hand do not count nor open the next unit, unless the teacher allows it', () => {
+  const r = (helped) => ({ correct: true, ...(helped ? { helped: true } : {}) });
+  const results = [r(), r(), r(), r(true), r(true)];
+  assert.equal(C.points(results, false), 3);
+  assert.equal(C.points(results, true), 5);
+  assert.equal(C.points([r(), { correct: false, helped: true }], true), 1);
+  const holes = []; // left halfway: only the last sign was reached
+  holes[3] = r(true);
+  assert.equal(C.points(holes, false), 0);
+  assert.equal(C.points([], false), 0);
+  const saved = (score) => [{ activity: 'quiz:u1', ended_at: '2026-12-25T10:00:00Z', score, max_score: 5 }];
+  assert.equal(C.passedUnits(saved(C.points(results, false))).has('u1'), false);
+  assert.equal(C.passedUnits(saved(C.points(results, true))).has('u1'), true);
+});
+
 test('grade thresholds', () => {
   assert.equal(C.grade(1).letter, 'A');
   assert.equal(C.grade(0.7).passed, true);

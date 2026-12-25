@@ -43,7 +43,7 @@ function open(files) {
     location: { search: '', protocol: 'https:', host: 'localhost', hash: '', pathname: '/' }, scrollY: 0,
     localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) },
     sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, history: { replaceState() {} },
-    addEventListener() {}, removeEventListener() {}, scrollTo() {}, requestAnimationFrame: () => 1, cancelAnimationFrame() {},
+    addEventListener() {}, removeEventListener() {}, scrollTo() {}, requestAnimationFrame: () => 1, cancelAnimationFrame() {}, matchMedia: () => ({ matches: false, addEventListener() {} }),
     fetch: async (url, how) => ({ ok: true, status: 200, json: async () => answer(String(url), how), headers: { get: () => null },
       body: { getReader: () => ({ read: async () => ({ done: true }) }) }, arrayBuffer: async () => new ArrayBuffer(0) }),
     AudioFeedback: function () { return { play() {}, isMuted: () => false, mute() {}, unmute() {} }; },
@@ -98,7 +98,7 @@ const PAGES = {
     return { p, start: () => p.press('vl-start'), leave: () => p.press('vl-stop') };
   },
   'Aula de Señas': async () => {
-    const p = await open([...SIGNS, 'aula.js']).ready();
+    const p = await open([...SIGNS, 'ho-hand3d.js', 'aula.js']).ready();
     p.get('au-name').value = 'Ana';
     p.get('au-profile-form').on.submit({ preventDefault() {} });
     await settle();
@@ -114,13 +114,9 @@ const PAGES = {
     return { p, start: () => { camera = p.window.HO.LandingCamera.start({ story, area: () => ({}), leave() {}, out() {} }); return settle(); }, leave: () => { camera.stop(); return settle(); } };
   },
 };
-// The Aula is being changed in another branch (3D hand): its correction goes there. Take this line out with it.
-const TODO = { 'Aula de Señas': 'aula.js: corregir junto con la rama de la mano 3D' };
 
 for (const [name, visit] of Object.entries(PAGES)) {
-  const options = { todo: TODO[name] };
-
-  test(name + ': leaving while the browser asks for the camera, and accepting later', options, async () => {
+  test(name + ': leaving while the browser asks for the camera, and accepting later', async () => {
     const { p, start, leave } = await visit();
     await start();
     assert.equal(p.asks.length, 1);
@@ -131,7 +127,7 @@ for (const [name, visit] of Object.entries(PAGES)) {
     assert.equal(p.source, 0, 'recognition running');
   });
 
-  test(name + ': leaving before the first image arrives', options, async () => {
+  test(name + ': leaving before the first image arrives', async () => {
     const { p, start, leave } = await visit();
     await start();
     await p.accept(0);
@@ -142,7 +138,7 @@ for (const [name, visit] of Object.entries(PAGES)) {
     assert.equal(p.source, 0, 'recognition running');
   });
 
-  test(name + ': coming back and accepting both leaves one, and none on the way out', options, async () => {
+  test(name + ': coming back and accepting both leaves one, and none on the way out', async () => {
     const { p, start, leave } = await visit();
     await start();
     await leave();

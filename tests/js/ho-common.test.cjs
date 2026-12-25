@@ -170,3 +170,23 @@ test('why the hands cannot be seen is said in Spanish, never with the words of t
   }
   assert.equal(p.HO.cannotSee().title, 'No podemos ver tus manos');
 });
+
+test('pictures of a hand: every one exists, and names go without emoji', () => {
+  const window = {};
+  vm.runInNewContext(fs.readFileSync(path.join(JS, 'ho-common.js'), 'utf8'), { window, document: {}, localStorage: {}, navigator: {}, console, setTimeout, location: {} });
+  const HO = window.HO;
+  const file = (html) => path.join(JS, '../..', /src="([^"]+)"/.exec(html)[1]);
+  for (const name of Object.values(HO.GESTURE_HAND)) assert.ok(fs.existsSync(file(HO.handIcon(name))), name);
+  assert.equal(HO.gestureName('fist'), 'Puño');
+  assert.equal(HO.gestureName('open_hand'), 'Mano abierta');
+  assert.equal(HO.gestureName('pointing'), 'Señalando');
+  assert.equal(HO.gestureName('3_fingers'), '3 dedos');
+  assert.equal(HO.gestureName(null), '—');
+  const hints = fs.readFileSync(path.join(JS, 'gestiedu.js'), 'utf8').match(/hint: '[^']+'/g);
+  assert.equal(hints.length, 10);
+  for (const hint of hints) {
+    const pictures = HO.handText(hint).match(/src="[^"]+"/g) || [];
+    assert.ok(pictures.length, hint);
+    pictures.forEach((p) => assert.ok(fs.existsSync(file(p)), p));
+  }
+});
