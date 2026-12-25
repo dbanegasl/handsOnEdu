@@ -15,8 +15,11 @@ import pytest
 from app.api.pages import PAGES
 
 STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
-EXTRA_PAGES = ["lti-setup.html", "lti-deeplink.html"]
+EXTRA_PAGES = ["index.html", "lti-setup.html", "lti-deeplink.html"]  # served by their own routers
 HTML_FILES = sorted(set(PAGES.values()) | set(EXTRA_PAGES))
+
+# How the modules name what can be pressed: ids with "btn", and the options of AirPiano, MotivaSign and AttendEye.
+CONTROL = re.compile(r"(?<![\w-])(btn-[\w-]+|\w+-btn-[\w-]+|ap-wheel-item|(ms|ae)-mode-card)(?![\w-])")
 
 
 class PageScan(HTMLParser):
@@ -33,6 +36,7 @@ class PageScan(HTMLParser):
         self.images: list[dict] = []
         self.fields: list[tuple[dict, bool]] = []  # (attrs, inside a <label>)
         self.buttons: list[dict] = []
+        self.mouse_only: list[str] = []  # look like controls, but the keyboard skips them
         self._stack: list[str] = []
         self._button: dict | None = None
         self._in_title = False
@@ -42,6 +46,8 @@ class PageScan(HTMLParser):
         a = {k: (v or "") for k, v in attrs}
         if "id" in a:
             self.ids.append(a["id"])
+        if tag in ("div", "span", "li", "p") and "tabindex" not in a and CONTROL.search(f'{a.get("id", "")} {a.get("class", "")}'):
+            self.mouse_only.append(f'<{tag} id="{a.get("id", "")}" class="{a.get("class", "")}">')
         if tag == "html":
             self.html_lang = a.get("lang")
         elif tag == "title":
@@ -115,6 +121,9 @@ class TestPageStructure:
         for b in scan(name).buttons:
             assert b["_text"].strip() or b.get("aria-label") or b.get("aria-labelledby") or b.get("title"), \
                 f"4.1.2: <button id={b.get('id')}> has no accessible name"
+
+    def test_controls_are_real_buttons(self, name):
+        assert not scan(name).mouse_only, "2.1.1: only the mouse reaches them; use <button type=\"button\">"
 
     def test_form_fields_are_labelled(self, name):
         s = scan(name)
@@ -198,8 +207,38 @@ def test_contrast_formula():
     assert contrast("#777777", "#ffffff") == pytest.approx(4.48, abs=0.01)
 
 
-def test_landing_module_buttons_have_contrast():
-    html = (STATIC / "index.html").read_text(encoding="utf-8")
-    for bg, fg in re.findall(r"background:(#[0-9a-fA-F]{6});color:(#[0-9a-fA-F]{6}|white)", html):
-        fg = "#ffffff" if fg == "white" else fg
-        assert contrast(fg, bg) >= 4.5, f"index.html button {fg} on {bg} = {contrast(fg, bg):.2f}:1"
+# The landing page keeps 7:1 for text (AAA) and 3:1 for control borders in each of its modes (REQ-025).
+LANDING_MODES = {
+    "claro": r":root", "oscuro": r'html\[data-contraste="oscuro"\]', "contraste-claro": r'html\[data-contraste="contraste-claro"\]',
+    "contraste-oscuro": r'html\[data-contraste="contraste-oscuro"\]', "suave": r'html\[data-contraste="suave"\]',
+}
+
+
+def landing_tokens(mode: str) -> dict[str, str]:
+    css = re.sub(r"/\*.*?\*/", "", (STATIC / "css" / "landing.css").read_text(encoding="utf-8"), flags=re.S)
+    out: dict[str, str] = {}
+    for name in ("claro", mode):
+        block = re.search(LANDING_MODES[name] + r"\s*\{([^}]*)\}", css)
+        assert block, f"landing.css: no tokens for «{name}»"
+        out.update(re.findall(r"(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{6})\b", block.group(1)))
+    return out
+
+
+@pytest.mark.parametrize("mode", LANDING_MODES)
+def test_landing_modes_contrast(mode):
+    t = landing_tokens(mode)
+    for fg, bg, least in (("text", "bg", 7), ("text", "surface", 7), ("soft", "bg", 7), ("soft", "surface", 7), ("link", "bg", 7),
+                          ("link", "surface", 7), ("act-text", "act", 7), ("band-text", "band", 7), ("warn", "surface", 4.5),
+                          ("line", "bg", 3), ("line", "surface", 3), ("focus", "bg", 3)):
+        ratio = contrast(t[f"--{fg}"], t[f"--{bg}"])
+        assert ratio >= least, f"landing.css ({mode}): --{fg} on --{bg} = {ratio:.2f}:1 < {least}:1"
+
+
+def test_landing_automatic_mode_repeats_the_same_tokens():
+    """«Automático» copies the tokens of three modes inside media queries: they must not drift."""
+    css = (STATIC / "css" / "landing.css").read_text(encoding="utf-8")
+    auto = re.findall(r'html\[data-contraste="auto"\]\s*\{([^}]*--bg[^}]*)\}', css)
+    assert len(auto) == 3
+    for block, mode in zip(auto, ("oscuro", "contraste-claro", "contraste-oscuro")):
+        found = dict(re.findall(r"(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{6})\b", block))
+        assert {k: landing_tokens(mode)[k] for k in found} == found, f"«auto» differs from «{mode}»"

@@ -217,6 +217,8 @@ body {
 }
 
 .ms-mode-card {
+  font: inherit;
+  color: inherit;
   background: var(--ms-surface);
   border: 2px solid var(--ms-surface2);
   border-radius: 22px;
@@ -245,6 +247,7 @@ body {
 }
 
 .ms-mode-title {
+  display: block;
   font-size: 1.35rem;
   font-weight: 800;
   color: var(--ms-accent);
@@ -252,6 +255,7 @@ body {
 }
 
 .ms-mode-desc {
+  display: block;
   font-size: 0.85rem;
   color: var(--ms-muted);
   line-height: 1.4;
@@ -441,7 +445,7 @@ body {
 }
 
 .ms-mode-badge {
-  background: var(--ms-accent2);
+  background: #9333ea; /* --ms-accent2 leaves white letters at 3.95:1 */
   color: #fff;
   font-size: 0.72rem;
   font-weight: 800;
@@ -472,7 +476,7 @@ body {
 .ms-sign-hint {
   font-size: 0.95rem;
   color: var(--ms-muted);
-  margin-top: 8px;
+  margin: 8px auto 0;
   max-width: 240px;
   line-height: 1.5;
 }

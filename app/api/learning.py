@@ -1,5 +1,5 @@
 """Learners, activity sessions, sign attempts and per-sign mastery."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy import select
@@ -8,9 +8,10 @@ from sqlalchemy.orm import Session
 from app.api.deps import LearnerCredentials, new_learner_secret
 from app.db import get_db
 from app.integrations.lti import services as lti_services
-from app.models import ActivitySession, Learner, LtiSessionLink, SignAttempt
+from app.models import ActivitySession, Learner, LtiLaunch, LtiSessionLink, SignAttempt
 from app.schemas import (
     AttemptsBatch,
+    HelpIn,
     LearnerClaimed,
     LearnerCreate,
     LearnerCreated,
@@ -36,6 +37,51 @@ def compute_mastery(outcomes: list[bool], alpha: float = MASTERY_ALPHA) -> float
     for ok in outcomes:
         m = alpha * (1.0 if ok else 0.0) + (1 - alpha) * m
     return round(m, 4)
+
+
+# The 3D hand in an evaluation. A sign made with it does not count towards the
+# score (so neither for the grade nor to open the next unit) nor its mastery,
+# unless the teacher allowed it in the LMS activity (`hand_help`). It is not a
+# mistake either: its mastery does not go down. In the session's details:
+#   helped     signs seen with the hand, written down the moment it is opened
+#   hand_help  the teacher's permission, read when the evaluation starts
+# Leaving does not clear the marks: whoever comes straight back to the same
+# evaluation goes on with them. Finishing it, any other activity or an hour do.
+QUIZ_PREFIX = lti_services.GRADED_ACTIVITY_PREFIX
+HELP_CARRY = timedelta(hours=1)
+
+
+def _is_quiz(sess: ActivitySession) -> bool:
+    return (sess.activity or "").startswith(QUIZ_PREFIX)
+
+
+def _quiz_start(db: Session, sess: ActivitySession, launch: LtiLaunch | None) -> dict | None:
+    """Details an evaluation starts with: the teacher's permission and the marks of the attempt just left."""
+    out: dict = {}
+    if lti_services.hand_help_allowed(launch):
+        out["hand_help"] = True
+    last = db.scalars(select(ActivitySession).where(
+        ActivitySession.learner_id == sess.learner_id, ActivitySession.module == sess.module,
+        ActivitySession.id != sess.id).order_by(ActivitySession.started_at.desc()).limit(1)).first()
+    if last is not None and last.activity == sess.activity and last.language == sess.language:
+        before = last.details or {}
+        if before.get("helped") and not before.get("completed") and sess.started_at - last.started_at < HELP_CARRY:
+            out["helped"] = before["helped"]
+    return out or None
+
+
+def _quiz_result(sess: ActivitySession, score: float | None, details: dict | None) -> tuple[float | None, dict | None]:
+    """Score and details to keep, without the signs made with help unless the teacher allows it."""
+    start, details = sess.details or {}, dict(details or {})
+    items = [i for i in details.get("items") or [] if isinstance(i, dict)]
+    helped = list(dict.fromkeys([*start.get("helped", []), *(i.get("sign_id") for i in items if i.get("helped"))]))
+    details.pop("helped", None)
+    details.pop("hand_help", None)
+    if helped:
+        details |= {"helped": helped, "hand_help": bool(start.get("hand_help"))}
+        if not start.get("hand_help") and score is not None and items:
+            score = min(score, sum(1 for i in items if i.get("correct") and not i.get("helped")))
+    return score, details or None
 
 
 def _get_or_404(db: Session, model, key: str, label: str):
@@ -120,6 +166,8 @@ def create_session(body: SessionCreate, db: Session = Depends(get_db), creds: Le
     if lti is not None:
         # Started inside an LMS activity: its result can go back to the gradebook (AGS).
         db.add(LtiSessionLink(session_id=sess.id, launch_id=lti["lti_launch"]))
+    if _is_quiz(sess):
+        sess.details = _quiz_start(db, sess, db.get(LtiLaunch, lti["lti_launch"]) if lti is not None else None)
     db.commit()
     return sess
 
@@ -133,12 +181,29 @@ def add_attempts(session_id: str, body: AttemptsBatch, db: Session = Depends(get
         raise HTTPException(status.HTTP_409_CONFLICT, "La sesión ya terminó")
     if not sess.language:
         raise HTTPException(422, "La sesión no tiene lengua de señas")
-    db.add_all([
-        SignAttempt(session_id=sess.id, learner_id=sess.learner_id, language=sess.language, **a.model_dump())
-        for a in body.attempts
-    ])
+    left_out = _is_quiz(sess) and not (sess.details or {}).get("hand_help")
+    rows = [
+        SignAttempt(session_id=sess.id, learner_id=sess.learner_id, language=sess.language,
+                    **a.model_dump(exclude={"helped"}))
+        for a in body.attempts if not (a.helped and left_out)
+    ]
+    db.add_all(rows)
     db.commit()
-    return {"recorded": len(body.attempts)}
+    return {"recorded": len(rows)}
+
+
+@router.post("/sessions/{session_id}/help", summary="Anotar que una seña de la evaluación se vio con la mano 3D")
+def add_help(session_id: str, body: HelpIn, db: Session = Depends(get_db), creds: LearnerCredentials = Depends()):
+    sess = _session_for(db, session_id, creds)
+    if sess.ended_at is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "La sesión ya terminó")
+    if not _is_quiz(sess):
+        raise HTTPException(422, "La ayuda solo se anota en una evaluación")
+    details = dict(sess.details or {})
+    details["helped"] = list(dict.fromkeys([*details.get("helped", []), body.sign_id]))
+    sess.details = details
+    db.commit()
+    return {"helped": details["helped"]}
 
 
 @router.post("/sessions/{session_id}/finish", response_model=SessionOut, summary="Cerrar una sesión con su resultado")
@@ -148,7 +213,8 @@ def finish_session(session_id: str, body: SessionFinish, background: BackgroundT
     if sess.ended_at is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "La sesión ya terminó")
     sess.ended_at = datetime.now(timezone.utc)
-    sess.score, sess.max_score, sess.details = body.score, body.max_score, body.details
+    score, details = _quiz_result(sess, body.score, body.details) if _is_quiz(sess) else (body.score, body.details)
+    sess.score, sess.max_score, sess.details = score, body.max_score, details
     db.commit()
     if db.get(LtiSessionLink, session_id) is not None:
         # Publish to the LMS gradebook after responding: a slow LMS never blocks the learner.

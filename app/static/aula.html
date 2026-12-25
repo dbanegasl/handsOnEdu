@@ -4,16 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Aula de Señas | HandsOnEdu</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤟</text></svg>">
+  <link rel="icon" type="image/svg+xml" href="/static/landing/img/favicon.svg">
   <link rel="stylesheet" href="/static/css/aula.css">
+  <link rel="stylesheet" href="/static/css/ho-hand3d.css">
 </head>
 <body>
 
   <nav class="au-nav">
-    <a href="/" class="au-logo">🖐️ HandsOnEdu</a>
-    <span class="au-module-name">🤟 Aula de Señas</span>
+    <a href="/" class="au-logo"><img src="/static/landing/img/favicon.svg" alt="" width="26" height="26"> <span class="au-logo-text">HandsOnEdu</span></a>
+    <span class="au-module-name">Aula de Señas</span>
     <span id="au-lang-name" class="au-lang"></span>
-    <span id="au-learner" class="au-learner" hidden></span>
+    <button type="button" id="au-learner" class="au-learner" title="Cambiar de perfil" hidden></button>
     <button id="au-btn-mute" class="au-icon-btn" title="Silenciar / activar sonido" aria-label="Silenciar o activar sonido">🔊</button>
     <button id="au-btn-time" class="au-icon-btn" aria-pressed="false" title="Sin límite de tiempo: la Evaluación y el Repaso esperan tu seña" aria-label="Sin límite de tiempo por seña">⏱</button>
     <div id="au-connection" class="au-conn" hidden>⚫</div>
@@ -25,9 +26,9 @@
   <!-- ── Perfil ───────────────────────────────────────────────────────── -->
   <section id="screen-profile" class="au-screen active" aria-labelledby="au-profile-title">
     <div class="au-hero">
-      <div class="au-hero-icon">🤟</div>
+      <img class="au-hero-icon" src="/static/hand3d/icon-five.webp" alt="" width="112" height="112">
       <h1 id="au-profile-title" tabindex="-1">Aprende lengua de señas con tus manos</h1>
-      <p>Practica frente a la cámara: el sistema te dice si tu seña es correcta y qué corregir. El video nunca sale de tu equipo.</p>
+      <p>Practica frente a la cámara: el sistema te dice si tu seña es correcta y qué corregir. El video no sale de tu equipo sin tu permiso.</p>
       <form id="au-profile-form" class="au-profile-form">
         <label for="au-name">¿Cómo te llamas?</label>
         <div class="au-row">
@@ -69,6 +70,10 @@
         <span class="au-quick-icon">🔤</span>
         <span><strong>Deletreo</strong><small id="au-spell-sub">Deletrea palabras con el alfabeto manual</small></span>
       </button>
+      <button id="au-btn-train" class="au-quick-card">
+        <img class="au-quick-hand" src="/static/hand3d/icon-five.webp" alt="" width="44" height="44">
+        <span><strong>Entrenamiento</strong><small id="au-train-sub">Compara tu mano con la mano 3D, sin nota</small></span>
+      </button>
     </div>
 
     <div id="au-units" class="au-units"></div>
@@ -88,6 +93,8 @@
         <div id="au-cam-status" class="au-cam-status">Activando cámara…</div>
       </div>
 
+      <section id="au-hand" class="au-hand" aria-label="La seña en la mano 3D" hidden></section>
+
       <aside class="au-prompt">
         <div class="au-act-head">
           <h1 id="au-act-title" class="au-act-title" tabindex="-1"></h1>
@@ -96,9 +103,14 @@
         <div id="au-dots" class="au-dots" aria-hidden="true"></div>
 
         <div id="au-word" class="au-word" hidden></div>
+        <div id="au-pick" class="au-pick" role="group" aria-label="Elige una seña" hidden></div>
         <div class="au-target">
           <div id="au-gloss" class="au-gloss">—</div>
           <canvas id="au-ref" class="au-ref" width="160" height="160" hidden role="img" aria-label="Forma de la mano grabada como referencia" title="Referencia grabada"></canvas>
+          <div class="au-hand-ask">
+            <button type="button" id="au-btn-hand" class="au-btn" aria-expanded="false" aria-controls="au-hand" aria-describedby="au-hand-text">Ver cómo se hace</button>
+            <p id="au-hand-text" class="au-muted"></p>
+          </div>
         </div>
         <p id="au-desc" class="au-desc"></p>
         <p id="au-hint" class="au-hint"></p>
@@ -126,6 +138,7 @@
       <p id="au-res-sub" class="au-muted"></p>
       <p id="au-res-lms" class="au-res-lms" aria-live="polite" hidden></p>
       <ul id="au-res-items" class="au-res-items"></ul>
+      <p id="au-res-help" class="au-res-help" hidden></p>
       <div class="au-row au-center">
         <button id="au-btn-again" class="au-btn">↻ Repetir</button>
         <button id="au-btn-path" class="au-btn au-btn-primary">Volver a la ruta</button>
@@ -142,6 +155,7 @@
   <script src="/static/js/ho-signs.js"></script>
   <script src="/static/js/ho-signs-model.js"></script>
   <script src="/static/js/ho-curriculum.js"></script>
+  <script src="/static/js/ho-hand3d.js"></script>
   <script src="/static/js/audio.js"></script>
   <script src="/static/js/aula.js"></script>
 </body>

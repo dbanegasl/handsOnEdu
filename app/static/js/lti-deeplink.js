@@ -83,6 +83,7 @@
           language: LANG,
           course: $('dl-course').checked,
           graded: $('dl-graded').checked,
+          hand_help: $('dl-hand-help').checked,
           units: [...document.querySelectorAll('#dl-units input:checked')].map((i) => i.value),
         }),
       });

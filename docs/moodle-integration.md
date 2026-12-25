@@ -76,6 +76,8 @@ Otros despliegues de la misma herramienta: `POST /api/lti/platforms/{id}/deploym
 2. HandsOnEdu muestra las unidades del Aula de Señas: elige una o varias (con calificación 0–100) o el curso completo (práctica libre, sin nota).
 3. Moodle crea una actividad por unidad con su columna en el libro de calificaciones.
 
+**Adaptación: mano 3D en la evaluación.** Una seña hecha con la mano 3D abierta no suma para la nota. Para que sume, marca *Adaptación: permitir la mano 3D en la evaluación* al seleccionar el contenido. En una actividad que ya existe, escribe `hand_help=1` en **Parámetros personalizados** (una línea aparte de `unit=…`). Vale para todos los que abren esa actividad. Para dárselo a una sola persona, duplica la actividad y restríngela a ella.
+
 El estudiante abre la actividad y entra al Aula con su nombre de Moodle. La unidad asignada aparece abierta y resaltada. Al terminar la evaluación de esa unidad, el Aula muestra *✔ Nota enviada a la plataforma*. Si repite la evaluación, solo se envía cuando mejora su nota. Los docentes que abren la actividad ven todas las unidades abiertas, y sus evaluaciones de prueba no se envían al libro de calificaciones.
 
 ## Cómo funciona

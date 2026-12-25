@@ -170,6 +170,8 @@ html, body {
 }
 
 .ae-mode-card {
+  font: inherit;
+  color: inherit;
   background: var(--ae-surface2);
   border: 2px solid var(--ae-border);
   border-radius: 12px;
@@ -184,6 +186,7 @@ html, body {
   box-shadow: 0 8px 24px rgba(56, 189, 248, 0.15);
 }
 
+.ae-mode-icon, .ae-mode-title, .ae-mode-desc { display: block; }
 .ae-mode-icon { font-size: 2rem; margin-bottom: 8px; }
 .ae-mode-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; }
 .ae-mode-desc { font-size: 0.78rem; color: var(--ae-muted); line-height: 1.4; }

@@ -1,358 +1,471 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-contraste="auto" data-letra="sitio" data-tamano="100" data-espacio="normal" data-movimiento="auto">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HandsOnEdu — Aprendizaje con Inteligencia Gestual</title>
-  <meta name="description" content="Plataforma educativa de accesibilidad inclusiva que usa MediaPipe y visión por computadora para crear experiencias interactivas para personas con discapacidad auditiva.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖐️</text></svg>">
-  <link rel="stylesheet" href="/static/css/styles.css">
+  <title>HandsOnEdu: lengua de señas y clases con tus manos</title>
+  <meta name="description" content="Aprende lengua de señas, responde en clase y dibuja en el aire con tus manos. Gratis y de código abierto. El video no sale de tu equipo sin tu permiso.">
+  <link rel="canonical" href="{{base_url}}/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HandsOnEdu">
+  <meta property="og:locale" content="es_EC">
+  <meta property="og:title" content="Todas las manos cuentan">
+  <meta property="og:description" content="Aprende lengua de señas, responde con los dedos y dibuja en el aire. Gratis, de código abierto, y el video no sale de tu equipo sin tu permiso.">
+  <meta property="og:url" content="{{base_url}}/">
+  <meta property="og:image" content="{{base_url}}/static/landing/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Una mano de yeso mojada en témpera roja junto a su huella, en una pared blanca. Se lee «Todas las manos cuentan».">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#F6F5F2">
+  <link rel="icon" href="/static/landing/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/static/landing/img/favicon-96.png" type="image/png" sizes="96x96">
+  <link rel="apple-touch-icon" href="/static/landing/img/apple-touch-icon.png">
+  <link rel="preload" href="/static/landing/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/landing/fonts/atkinson-next.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    /* Reading preferences, before the first paint (no flash). Same key and values as the Moodle theme «Maki». */
+    (function (d) {
+      var ok = {contraste: 'auto claro oscuro contraste-claro contraste-oscuro suave', letra: 'sitio lexend opendyslexic sistema', tamano: '100 115 130 150', espacio: 'normal amplio', movimiento: 'auto quieto'};
+      try {
+        var v = JSON.parse(localStorage.getItem('maki.vista') || '{}');
+        for (var k in ok) if (typeof v[k] === 'string' && ok[k].split(' ').indexOf(v[k]) > -1) d.setAttribute('data-' + k, v[k]);
+      } catch (e) { /* storage blocked: defaults */ }
+      d.classList.add('js');
+    })(document.documentElement);
+  </script>
+  <link rel="stylesheet" href="/static/css/landing.css">
+  <script type="application/ld+json">{{json_ld}}</script>
 </head>
 <body>
+  <a class="lp-skip" href="#contenido">Saltar al contenido</a>
+  <div class="lp-stage" id="lp-stage" aria-hidden="true"><canvas class="lp-wall" id="lp-wall" aria-hidden="true"></canvas></div>
 
-  <!-- ── Navigation ─────────────────────────────────────── -->
-  <nav>
-    <a href="/" class="logo">🖐️ HandsOnEdu</a>
-    <div class="nav-links">
-      <a href="/">Inicio</a>
-      <a href="/testing" class="btn btn-primary" style="padding:8px 18px;font-size:0.85rem;">🧪 Testing Lab</a>
-      <a href="/docs">API Docs</a>
-      <a href="https://github.com/dbanegasl/handsOnEdu" target="_blank" rel="noopener">GitHub</a>
-    </div>
-  </nav>
-  <main id="main">
-
-  <!-- ── Hero ───────────────────────────────────────────── -->
-  <section style="padding:0;background:linear-gradient(135deg,#f0f9ff 0%,#faf5ff 50%,#f0fdf4 100%);">
-    <div class="hero">
-      <!-- Left: content -->
-      <div class="hero-content">
-        <div class="hero-badge">🎓 Plataforma Educativa</div>
-        <h1>
-          Aprendizaje con<br>
-          <span class="gradient-text">Inteligencia Gestual</span>
-        </h1>
-        <p class="hero-subtitle">
-          Plataforma educativa de código abierto que usa visión por computadora
-          e IA para crear experiencias interactivas e inclusivas.
-        </p>
-        <div class="hero-cta">
-          <a href="/testing" class="btn btn-primary btn-large">🧪 Testing Lab</a>
-          <a href="/docs" class="btn btn-outline btn-large">📖 API Docs</a>
-        </div>
-        <div class="hero-tech">
-          <span class="tech-chip">🤖 MediaPipe</span>
-          <span class="tech-chip">🐍 Python 3.11</span>
-          <span class="tech-chip">⚡ FastAPI</span>
-          <span class="tech-chip">🐳 Docker</span>
-        </div>
-      </div>
-
-      <!-- Right: animated hand SVG -->
-      <div class="hero-visual">
-        <div class="hand-svg-wrapper">
-          <svg width="280" height="320" viewBox="0 0 280 320" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Esqueleto de la mano: los 21 puntos que detecta el sistema">
-            <!-- Skeleton connections -->
-            <!-- Thumb: 0→1→2→3→4 -->
-            <line x1="140" y1="270" x2="100" y2="230" stroke="#93c5fd" stroke-width="2.5"/>
-            <line x1="100" y1="230" x2="80"  y2="200" stroke="#93c5fd" stroke-width="2.5"/>
-            <line x1="80"  y1="200" x2="65"  y2="170" stroke="#93c5fd" stroke-width="2.5"/>
-            <line x1="65"  y1="170" x2="50"  y2="145" stroke="#93c5fd" stroke-width="2.5"/>
-            <!-- Index: 0→5→6→7→8 -->
-            <line x1="140" y1="270" x2="110" y2="195" stroke="#93c5fd" stroke-width="2.5"/>
-            <line x1="110" y1="195" x2="105" y2="150" stroke="#93c5fd" stroke-width="2.5"/>
-            <line x1="105" y1="150" x2="102" y2="110" stroke="#93c5fd" stroke-width="2.5"/>
-            <line x1="102" y1="110" x2="100" y2="75"  stroke="#93c5fd" stroke-width="2.5"/>
-            <!-- Middle: 0→9→10→11→12 -->
-            <line x1="140" y1="270" x2="140" y2="192" stroke="#93c5fd" stroke-width="2.5"/>
-            <line x1="140" y1="192" x2="140" y2="148" stroke="#93c5fd" stroke-width="2.5"/>
-            <line x1="140" y1="148" x2="140" y2="108" stroke="#93c5fd" stroke-width="2.5"/>
-            <line x1="140" y1="108" x2="140" y2="68"  stroke="#93c5fd" stroke-width="2.5"/>
-            <!-- Ring: 0→13→14→15→16 -->
-            <line x1="140" y1="270" x2="168" y2="193" stroke="#93c5fd" stroke-width="2.5"/>
-            <line x1="168" y1="193" x2="174" y2="150" stroke="#93c5fd" stroke-width="2.5"/>
-            <line x1="174" y1="150" x2="176" y2="110" stroke="#93c5fd" stroke-width="2.5"/>
-            <line x1="176" y1="110" x2="178" y2="75"  stroke="#93c5fd" stroke-width="2.5"/>
-            <!-- Pinky: 0→17→18→19→20 -->
-            <line x1="140" y1="270" x2="196" y2="200" stroke="#93c5fd" stroke-width="2.5"/>
-            <line x1="196" y1="200" x2="210" y2="162" stroke="#93c5fd" stroke-width="2.5"/>
-            <line x1="210" y1="162" x2="218" y2="128" stroke="#93c5fd" stroke-width="2.5"/>
-            <line x1="218" y1="128" x2="224" y2="100" stroke="#93c5fd" stroke-width="2.5"/>
-            <!-- Palm cross: 5-9, 9-13, 13-17 -->
-            <line x1="110" y1="195" x2="140" y2="192" stroke="#93c5fd" stroke-width="2"/>
-            <line x1="140" y1="192" x2="168" y2="193" stroke="#93c5fd" stroke-width="2"/>
-            <line x1="168" y1="193" x2="196" y2="200" stroke="#93c5fd" stroke-width="2"/>
-
-            <!-- Landmark dots — regular (blue) -->
-            <!-- Wrist: 0 -->
-            <circle cx="140" cy="270" r="6" fill="#3b82f6"/>
-            <!-- Thumb CMC:1, MCP:2, IP:3 -->
-            <circle cx="100" cy="230" r="5" fill="#6366f1"/>
-            <circle cx="80"  cy="200" r="5" fill="#6366f1"/>
-            <circle cx="65"  cy="170" r="5" fill="#6366f1"/>
-            <!-- Index MCP:5, PIP:6, DIP:7 -->
-            <circle cx="110" cy="195" r="5" fill="#6366f1"/>
-            <circle cx="105" cy="150" r="5" fill="#6366f1"/>
-            <circle cx="102" cy="110" r="5" fill="#6366f1"/>
-            <!-- Middle MCP:9, PIP:10, DIP:11 -->
-            <circle cx="140" cy="192" r="5" fill="#6366f1"/>
-            <circle cx="140" cy="148" r="5" fill="#6366f1"/>
-            <circle cx="140" cy="108" r="5" fill="#6366f1"/>
-            <!-- Ring MCP:13, PIP:14, DIP:15 -->
-            <circle cx="168" cy="193" r="5" fill="#6366f1"/>
-            <circle cx="174" cy="150" r="5" fill="#6366f1"/>
-            <circle cx="176" cy="110" r="5" fill="#6366f1"/>
-            <!-- Pinky MCP:17, PIP:18, DIP:19 -->
-            <circle cx="196" cy="200" r="5" fill="#6366f1"/>
-            <circle cx="210" cy="162" r="5" fill="#6366f1"/>
-            <circle cx="218" cy="128" r="5" fill="#6366f1"/>
-
-            <!-- Fingertips — neon/prominent (4,8,12,16,20) -->
-            <circle cx="50"  cy="145" r="8" fill="#ec4899" opacity="0.9"/>
-            <circle cx="100" cy="75"  r="8" fill="#ec4899" opacity="0.9"/>
-            <circle cx="140" cy="68"  r="8" fill="#ec4899" opacity="0.9"/>
-            <circle cx="178" cy="75"  r="8" fill="#ec4899" opacity="0.9"/>
-            <circle cx="224" cy="100" r="8" fill="#ec4899" opacity="0.9"/>
-
-            <!-- Landmark number labels (sample) -->
-            <text x="148" y="274" font-size="9" fill="#64748b">0</text>
-            <text x="105" y="74"  font-size="9" fill="#64748b">8</text>
-            <text x="145" y="67"  font-size="9" fill="#64748b">12</text>
-            <text x="183" y="74"  font-size="9" fill="#64748b">16</text>
-            <text x="229" y="99"  font-size="9" fill="#64748b">20</text>
-            <text x="33"  cy="145" font-size="9" fill="#64748b">4</text>
-          </svg>
-          <p style="text-align:center;font-size:0.75rem;color:#6366f1;margin-top:8px;font-weight:600;">
-            21 landmarks · MediaPipe Hand Landmarker
-          </p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ── Modules section ────────────────────────────────── -->
-  <section>
-    <div class="section-header">
-      <h2>Módulos del Proyecto</h2>
-      <p>Módulos educativos impulsados por reconocimiento de manos en tiempo real — la detección corre en tu navegador: el video nunca sale de tu equipo</p>
-    </div>
-    <div class="modules-grid">
-
-      <!-- GestiEdu -->
-      <div class="module-card in-dev">
-        <div class="module-icon">🖐️</div>
-        <div class="module-title">GestiEdu</div>
-        <span class="module-badge badge-amber">✅ Disponible</span>
-        <p class="module-desc">
-          Evaluaciones interactivas donde los niños responden con gestos.
-          Integración directa con Moodle para registrar calificaciones.
-        </p>
-        <div class="module-tags">
-          <span class="tag">Evaluación</span>
-          <span class="tag">Moodle</span>
-          <span class="tag">Inicial-Primaria</span>
-        </div>
-        <a href="/gestiedu" style="display:inline-block;margin-top:16px;padding:8px 20px;background:#4f46e5;color:white;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.9rem;">▶ Abrir módulo</a>
-      </div>
-
-      <!-- MotivaSign -->
-      <div class="module-card in-dev">
-        <div class="module-icon">🤟</div>
-        <div class="module-title">MotivaSign</div>
-        <span class="module-badge badge-amber">✅ Disponible</span>
-        <p class="module-desc">
-          Aprende lengua de señas básica con reconocimiento por IA.
-          Diseñado para educación inclusiva.
-        </p>
-        <div class="module-tags">
-          <span class="tag">Inclusión</span>
-          <span class="tag">IA</span>
-          <span class="tag">Lenguaje de señas</span>
-        </div>
-        <a href="/motivasign" style="display:inline-block;margin-top:16px;padding:8px 20px;background:#7e22ce;color:white;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.9rem;">▶ Abrir módulo</a>
-      </div>
-
-      <!-- AttendEye -->
-      <div class="module-card in-dev">
-        <div class="module-icon">👁️</div>
-        <div class="module-title">AttendEye</div>
-        <span class="module-badge badge-amber">✅ Disponible</span>
-        <p class="module-desc">
-          Asistencia y participación por gestos. Lista de estudiantes,
-          confirmación con mano levantada, reporte exportable.
-        </p>
-        <div class="module-tags">
-          <span class="tag">Asistencia</span>
-          <span class="tag">Participación</span>
-          <span class="tag">Reportes</span>
-        </div>
-        <a href="/attendeye" style="display:inline-block;margin-top:16px;padding:8px 20px;background:#38bdf8;color:#0a1628;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.9rem;">▶ Abrir módulo</a>
-      </div>
-
-      <!-- VirtualPainter -->
-      <div class="module-card in-dev">
-        <div class="module-icon">✏️</div>
-        <div class="module-title">VirtualPainter</div>
-        <span class="module-badge badge-amber">✅ Disponible</span>
-        <p class="module-desc">
-          Dibuja en el aire con el dedo índice sobre la cámara en AR.
-          Modos dibujo, borrador y selección de color por gestos.
-        </p>
-        <div class="module-tags">
-          <span class="tag">AR</span>
-          <span class="tag">Arte</span>
-          <span class="tag">Motricidad</span>
-        </div>
-        <a href="/virtualpainter" style="display:inline-block;margin-top:16px;padding:8px 20px;background:#4f46e5;color:white;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.9rem;">▶ Abrir módulo</a>
-      </div>
-
-      <!-- Aula de Señas -->
-      <div class="module-card in-dev">
-        <div class="module-icon">🤟</div>
-        <div class="module-title">Aula de Señas</div>
-        <span class="module-badge badge-amber">🆕 Estudiantes</span>
-        <p class="module-desc">
-          Curso de Lengua de Señas Ecuatoriana por unidades: lecciones con corrección
-          en vivo, evaluaciones que desbloquean la siguiente unidad, repaso y deletreo.
-        </p>
-        <div class="module-tags">
-          <span class="tag">LSEC</span>
-          <span class="tag">Lecciones</span>
-          <span class="tag">Progreso</span>
-        </div>
-        <a href="/aula" style="display:inline-block;margin-top:16px;padding:8px 20px;background:#fbbf24;color:#1f1300;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.9rem;">▶ Entrar al aula</a>
-      </div>
-
-      <!-- Estudio de Señas -->
-      <div class="module-card in-dev">
-        <div class="module-icon">🎬</div>
-        <div class="module-title">Estudio de Señas</div>
-        <span class="module-badge badge-amber">🆕 Docentes</span>
-        <p class="module-desc">
-          Catálogo de Lengua de Señas Ecuatoriana (LSEC) con reconocimiento en vivo,
-          retroalimentación didáctica y grabación de señas de referencia.
-        </p>
-        <div class="module-tags">
-          <span class="tag">LSEC</span>
-          <span class="tag">Dactilología</span>
-          <span class="tag">Docentes</span>
-        </div>
-        <a href="/signstudio" style="display:inline-block;margin-top:16px;padding:8px 20px;background:#22d3ee;color:#04202a;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.9rem;">▶ Abrir estudio</a>
-      </div>
-
-      <!-- Moodle / LTI -->
-      <div class="module-card in-dev">
-        <div class="module-icon">🔌</div>
-        <div class="module-title">Conectar con Moodle</div>
-        <span class="module-badge badge-amber">🆕 Administradores</span>
-        <p class="module-desc">
-          Integración LTI 1.3: los estudiantes entran desde su curso sin otra cuenta y la nota
-          de cada evaluación del Aula llega sola al libro de calificaciones.
-        </p>
-        <div class="module-tags">
-          <span class="tag">LTI 1.3</span>
-          <span class="tag">Calificaciones</span>
-          <span class="tag">Moodle</span>
-        </div>
-        <a href="/lti/setup" style="display:inline-block;margin-top:16px;padding:8px 20px;background:#a78bfa;color:#1a1033;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.9rem;">▶ Configurar</a>
-      </div>
-
-      <!-- Panel docente -->
-      <div class="module-card">
-        <div class="module-icon">📊</div>
-        <div class="module-title">Panel docente</div>
-        <p class="module-desc">
-          Progreso del curso en el Aula de Señas: quién practica, notas por unidad, dominio por seña,
-          señas difíciles del grupo y estado de las notas en Moodle. Exporta a CSV.
-        </p>
-        <div class="module-tags">
-          <span class="tag">Docentes</span>
-          <span class="tag">Progreso</span>
-          <span class="tag">CSV</span>
-        </div>
-        <a href="/panel" style="display:inline-block;margin-top:16px;padding:8px 20px;background:#60a5fa;color:#0b1a33;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.9rem;">▶ Abrir</a>
-      </div>
-
-      <!-- AirPiano -->
-      <div class="module-card in-dev">
-        <div class="module-icon">🎹</div>
-        <div class="module-title">AirPiano</div>
-        <span class="module-badge badge-amber">✅ Disponible</span>
-        <p class="module-desc">
-          Piano virtual gestual: cada dedo toca una nota distinta.
-          Entrena motricidad fina mientras compones música.
-        </p>
-        <div class="module-tags">
-          <span class="tag">Música</span>
-          <span class="tag">Motricidad fina</span>
-          <span class="tag">Web Audio API</span>
-        </div>
-        <a href="/airpiano" style="display:inline-block;margin-top:16px;padding:8px 20px;background:#be185d;color:white;border-radius:8px;text-decoration:none;font-weight:700;font-size:0.9rem;">▶ Abrir módulo</a>
-      </div>
-
-    </div>
-  </section>
-
-  <!-- ── Testing Lab CTA ────────────────────────────────── -->
-  <div class="lab-cta">
-    <div class="lab-icon">🧪</div>
-    <h2>Testing Lab</h2>
-    <p>
-      Antes de cada módulo, verifica que MediaPipe funciona correctamente en tu sistema.
-      Prueba detección de manos, conteo de dedos, reconocimiento de gestos y más en tiempo real.
-    </p>
-    <a href="/testing" class="btn btn-large" style="background:var(--neon-green,#00ff88);color:#0f172a;font-weight:800;border:none;">
-      Abrir Testing Lab →
+  <header class="lp-top" id="lp-top">
+    <a class="lp-brand" href="#inicio">
+      <svg class="lp-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#lp-hand-5"/></svg>
+      <span>HandsOnEdu</span>
     </a>
-  </div>
+    <p class="lp-count" id="lp-count" hidden>
+      <svg class="lp-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use id="lp-count-mark" href="#lp-hand-1"/></svg>
+      <span id="lp-count-text"></span>
+    </p>
+    <button type="button" class="lp-tool lp-menu" popovertarget="lp-nav">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <span>Menú</span>
+    </button>
+    <nav class="lp-nav" id="lp-nav" aria-label="Principal" popover>
+      <a href="#ensena">Señas</a>
+      <a href="#juega">Actividades</a>
+      <a href="#avisa">Docentes</a>
+      <a href="#herramientas">Herramientas</a>
+      <a href="#preguntas">Preguntas</a>
+    </nav>
+    <button type="button" class="lp-tool lp-pause" id="lp-pause" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="lp-i-pause" d="M8 5v14M16 5v14"/><path class="lp-i-play" d="M8 5l11 7-11 7z"/></svg>
+      <span class="lp-tool-text">Pausar movimiento</span>
+    </button>
+    <button type="button" class="lp-tool lp-access" id="lp-access" data-js aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path class="lp-i-fill" d="M12 3a9 9 0 0 1 0 18z"/></svg>
+      <span>Accesibilidad</span>
+    </button>
+  </header>
 
-  <!-- ── Stack section ──────────────────────────────────── -->
-  <section class="stack-section">
-    <div class="section-header">
-      <h2>Stack Tecnológico</h2>
-      <p>Tecnologías de código abierto para una educación de vanguardia</p>
-    </div>
-    <div class="stack-grid">
-      <div class="stack-card">
-        <div class="stack-icon">🤖</div>
-        <div class="stack-name">MediaPipe</div>
-        <div class="stack-desc">Hand Landmarker<br>21 landmarks</div>
-      </div>
-      <div class="stack-card">
-        <div class="stack-icon">🐍</div>
-        <div class="stack-name">Python 3.11</div>
-        <div class="stack-desc">OpenCV<br>NumPy · FastAPI</div>
-      </div>
-      <div class="stack-card">
-        <div class="stack-icon">⚡</div>
-        <div class="stack-name">FastAPI</div>
-        <div class="stack-desc">REST API<br>WebSockets</div>
-      </div>
-      <div class="stack-card">
-        <div class="stack-icon">🐳</div>
-        <div class="stack-name">Docker</div>
-        <div class="stack-desc">Contenedorizado<br>Reproducible</div>
-      </div>
-      <div class="stack-card">
-        <div class="stack-icon">🎓</div>
-        <div class="stack-name">Moodle API</div>
-        <div class="stack-desc">Calificaciones<br>Completitud</div>
-      </div>
-    </div>
-  </section>
+  <main id="contenido">
 
-  <!-- ── Footer ─────────────────────────────────────────── -->
+    <!-- ── Inicio ─────────────────────────────────────────── -->
+    <section class="lp-hero" id="inicio">
+      <h1 class="lp-h1" data-cal>
+        <span class="lp-h1-a">Todas las</span>
+        <span class="lp-h1-b">manos</span>
+        <span class="lp-h1-c">cuentan.</span>
+      </h1>
+      <div class="lp-spot lp-spot--hero" data-spot="hero" aria-hidden="true">
+        <picture><source media="(max-width: 700px)" srcset="/static/landing/img/hero-ancha.webp" width="720" height="720"><img src="/static/landing/img/hero.webp" width="960" height="960" alt="" fetchpriority="high" decoding="async"></picture>
+        <svg class="lp-flat" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#lp-hand-5"/></svg>
+      </div>
+      <div class="lp-hero-copy" data-cal>
+        <p class="lp-lead">HandsOnEdu es una plataforma de educación inclusiva que se maneja con las manos. La cámara las reconoce y así aprendes lengua de señas, respondes en clase o dibujas en el aire.</p>
+        <p class="lp-who">Para estudiantes y docentes, desde educación inicial. Gratis y de código abierto. <a href="#herramientas">Ver todas las herramientas</a></p>
+        <div class="lp-actions">
+          <a class="lp-btn lp-btn--main" href="/aula">Entrar al Aula de Señas</a>
+          <button type="button" class="lp-btn" data-stamp="hero" hidden>Deja tu mano en la pared</button>
+        </div>
+        <p class="lp-said" id="lp-said" role="status"></p>
+      </div>
+    </section>
+
+    <!-- ── 1 · Ve ─────────────────────────────────────────── -->
+    <section class="lp-ch lp-ch--ve" id="ve" data-n="1" data-verb="Ve" aria-labelledby="ve-t">
+      <h2 class="lp-h2" id="ve-t" data-cal><span class="lp-verb">Ve</span> <span class="lp-rest">tu mano en veintiún puntos</span></h2>
+      <div class="lp-spot lp-spot--ve" data-spot="ve" aria-hidden="true">
+        <img src="/static/landing/img/ve.webp" width="960" height="960" alt="" loading="lazy" decoding="async">
+        <svg class="lp-flat" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#lp-hand-1"/></svg>
+      </div>
+      <div class="lp-ve-text" data-cal>
+        <p>Basta una cámara común. El programa ubica la muñeca, las articulaciones y las puntas de los dedos. Con esos veintiún puntos sabe qué dedo está estirado, cuál está doblado y hacia dónde mira la palma.</p>
+        <div class="lp-read" id="lp-read" hidden>
+          <h3 id="lp-read-t">Lo que la app lee en esta mano</h3>
+          <ul aria-labelledby="lp-read-t">
+            <li data-finger="thumb"><span>Pulgar</span> <b>doblado</b></li>
+            <li data-finger="index"><span>Índice</span> <b>estirado</b></li>
+            <li data-finger="middle"><span>Medio</span> <b>doblado</b></li>
+            <li data-finger="ring"><span>Anular</span> <b>doblado</b></li>
+            <li data-finger="pinky"><span>Meñique</span> <b>doblado</b></li>
+          </ul>
+        </div>
+      </div>
+      <div class="lp-ve-priv" data-cal>
+        <h3 class="lp-h3">El video no sale sin tu permiso</h3>
+        <p>Las manos se reconocen dentro de tu navegador. Si el tuyo no puede, la actividad pregunta antes de enviar la imagen al servidor.</p>
+        <p><button type="button" class="lp-btn" data-camera hidden>Usar mi cámara</button></p>
+      </div>
+      <div class="lp-ve-next" data-cal>
+        <svg class="lp-body" viewBox="0 0 120 108" aria-hidden="true" focusable="false">
+          <g class="lp-body-next"><ellipse cx="60" cy="27" rx="15" ry="19"/><path d="M60 46v9M29 67q31-19 62 0M29 67l-7 25M91 67l8 14M37 63v41M83 63v41"/><circle cx="54" cy="24" r="1.4"/><circle cx="66" cy="24" r="1.4"/><path d="M54 35q6 4 12 0"/></g>
+          <g class="lp-body-now"><path d="M22 92l-6 8M22 92l-2 10M22 92l3 10M99 81l1-13M99 81l6-11M99 81l9-7M99 81l-4-10"/><circle cx="22" cy="92" r="2.6"/><circle cx="99" cy="81" r="2.6"/></g>
+        </svg>
+        <p>En una lengua de señas también cuentan la cara y el cuerpo. Hoy la app reconoce manos; la cara y el cuerpo son lo que sigue.</p>
+      </div>
+    </section>
+
+    <!-- ── 2 · Enseña ─────────────────────────────────────── -->
+    <section class="lp-ch lp-ch--ensena" id="ensena" data-n="2" data-verb="Enseña" aria-labelledby="ensena-t">
+      <h2 class="lp-h2" id="ensena-t" data-cal><span class="lp-verb" data-wide="118">Enseña</span> <span class="lp-rest">lengua de señas y te corrige en vivo</span></h2>
+      <div class="lp-ensena-intro" data-cal>
+        <p>El <strong>Aula de Señas</strong> es un curso de Lengua de Señas Ecuatoriana (LSEC) por unidades: lecciones, evaluaciones, repaso y deletreo. Haces la seña frente a la cámara y la pantalla te dice qué dedo ajustar.</p>
+        <p><a class="lp-btn lp-btn--main" href="/aula">Entrar al Aula de Señas</a></p>
+      </div>
+      <form class="lp-signs" id="lp-signs" autocomplete="off">
+        <fieldset class="lp-keys" data-cal data-js>
+          <legend>Elige una seña y mira la mano</legend>
+          <div class="lp-keys-grid">
+{{sign_keys}}
+          </div>
+        </fieldset>
+        <div class="lp-signs-stage">
+          <div class="lp-spot lp-spot--sign" data-spot="sign" id="lp-sign-spot">
+            <img id="lp-sign-img" src="/static/landing/img/sign-{{sign_first}}.webp" width="760" height="760" alt="" loading="lazy" decoding="async">
+          </div>
+          <div class="lp-turn" id="lp-turn" hidden>
+            <label for="lp-turn-range">Gira la mano</label>
+            <input type="range" id="lp-turn-range" min="-90" max="180" step="5" value="0" aria-valuetext="De frente">
+            <div class="lp-turn-row">
+              <button type="button" class="lp-chip" data-yaw="0">De frente</button>
+              <button type="button" class="lp-chip" data-yaw="75">De lado</button>
+              <button type="button" class="lp-chip" data-yaw="180">Por detrás</button>
+              <button type="button" class="lp-chip" id="lp-left" aria-pressed="false">Con la izquierda</button>
+            </div>
+          </div>
+        </div>
+        <div class="lp-cards" id="lp-cards" aria-live="polite" data-cal>
+{{sign_cards}}
+        </div>
+      </form>
+      <p class="lp-draft" data-cal>{{sign_notice}}</p>
+    </section>
+
+    <!-- ── 3 · Juega ──────────────────────────────────────── -->
+    <section class="lp-ch lp-ch--juega" id="juega" data-n="3" data-verb="Juega" aria-labelledby="juega-t">
+      <h2 class="lp-h2" id="juega-t" data-cal><span class="lp-verb">Juega</span> <span class="lp-rest">y participa sin teclado ni ratón</span></h2>
+      <p class="lp-juega-intro" data-cal>La inclusión no termina en las señas. La misma mano sirve en cualquier materia: para contestar, para dibujar o para hacer música.</p>
+      <div class="lp-juega-stage">
+        <div class="lp-spot lp-spot--play" data-spot="play" aria-hidden="true">
+          <picture><source media="(max-width: 700px)" srcset="/static/landing/img/juega-ancha.webp" width="720" height="720"><img src="/static/landing/img/juega.webp" width="960" height="960" alt="" loading="lazy" decoding="async"></picture>
+        <svg class="lp-flat" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#lp-hand-3"/></svg>
+          <p class="lp-prop" id="lp-prop" hidden></p>
+        </div>
+        <ul class="lp-plays" id="lp-plays">
+          <li data-play="answer" data-cal><a href="/gestiedu"><strong>Responde</strong> <span>con los dedos en GestiEdu. Diez preguntas para niñas y niños de inicial y primaria. </span></a></li>
+          <li data-play="draw" data-cal><a href="/virtualpainter"><strong>Dibuja</strong> <span>en el aire con VirtualPainter. Tu índice es el pincel; con otros gestos cambias de color o borras. </span></a></li>
+          <li data-play="piano" data-cal><a href="/airpiano"><strong>Toca</strong> <span>un piano sin teclas con AirPiano. Cada dedo es una nota, en cuatro escalas y cuatro timbres. </span></a></li>
+          <li data-play="game" data-cal><a href="/motivasign"><strong>Imita</strong> <span>gestos contra el reloj en MotivaSign, o practícalos sin apuro en el modo Aprender. </span></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ── 4 · Avisa ──────────────────────────────────────── -->
+    <section class="lp-ch lp-ch--avisa" id="avisa" data-n="4" data-verb="Avisa" aria-labelledby="avisa-t">
+      <h2 class="lp-h2" id="avisa-t" data-cal><span class="lp-verb">Avisa</span> <span class="lp-rest">a tu docente y pone la nota en Moodle</span></h2>
+      <div class="lp-spot lp-spot--avisa" data-spot="avisa" aria-hidden="true">
+        <img src="/static/landing/img/avisa.webp" width="960" height="960" alt="" loading="lazy" decoding="async">
+        <svg class="lp-flat" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#lp-hand-4"/></svg>
+      </div>
+      <div class="lp-avisa-text" data-cal>
+        <p class="lp-lead">El estudiante entra desde su curso de Moodle, sin otra cuenta. Cuando termina una evaluación, la nota llega sola al libro de calificaciones.</p>
+        <p>La conexión usa LTI 1.3, el estándar para unir herramientas a un aula virtual. Está probada con Moodle 4.5.</p>
+        <p class="lp-actions"><a class="lp-btn lp-btn--main" href="/lti/setup">Conectar con Moodle</a></p>
+      </div>
+      <div class="lp-row" id="lp-row" aria-hidden="true">
+        <img src="/static/landing/img/clase.webp" width="1600" height="220" alt="" loading="lazy" decoding="async">
+      </div>
+      <figure class="lp-book" data-cal>
+        <figcaption>Unidades aprobadas por un curso <span>(datos de ejemplo)</span></figcaption>
+        <table>
+          <thead><tr><th scope="col">Estudiante</th><th scope="col">Unidades</th><th scope="col">Nota</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Estudiante A</th><td><svg class="lp-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#lp-hand-5"/></svg> 5 de 5</td><td>9,5</td></tr>
+            <tr><th scope="row">Estudiante B</th><td><svg class="lp-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#lp-hand-3"/></svg> 3 de 5</td><td>8,0</td></tr>
+            <tr><th scope="row">Estudiante C</th><td><svg class="lp-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#lp-hand-1"/></svg> 1 de 5</td><td>7,2</td></tr>
+          </tbody>
+        </table>
+      </figure>
+      <dl class="lp-teach" data-cal>
+        <div><dt><a href="/panel">Panel docente</a></dt><dd>Quién practica, notas por unidad y las señas que más le cuestan al grupo. Se descarga en CSV.</dd></div>
+        <div><dt><a href="/attendeye">AttendEye</a></dt><dd>Pasa lista con la mano levantada y registra quién participa.</dd></div>
+      </dl>
+    </section>
+
+    <!-- ── 5 · Cuida ──────────────────────────────────────── -->
+    <section class="lp-ch lp-ch--cuida" id="cuida" data-n="5" data-verb="Cuida" aria-labelledby="cuida-t">
+      <h2 class="lp-h2" id="cuida-t" data-cal><span class="lp-verb">Cuida</span> <span class="lp-rest">tus datos y se adapta a ti</span></h2>
+      <div class="lp-cuida-points">
+        <div data-cal>
+          <h3 class="lp-h3">Tus datos</h3>
+          <p>Se guardan tu nombre y tus resultados; imágenes, video y audio, nunca. Desde <a href="/privacidad">Privacidad</a> los descargas o los borras cuando quieras.</p>
+        </div>
+        <div data-cal>
+          <h3 class="lp-h3">Tu forma de leer</h3>
+          <p>Los botones y menús se manejan con teclado; las señas y los gestos, con la cámara. Las páginas pasan la revisión automática axe de WCAG 2.0 A y AA (NTE INEN-ISO/IEC 40500). Falta probarlas con lector de pantalla y con personas.</p>
+        </div>
+        <div data-cal>
+          <h3 class="lp-h3">Tu institución</h3>
+          <p>El código es abierto, con licencia MIT. Cualquier escuela o universidad puede instalarla en su servidor, revisarla y adaptarla.</p>
+        </div>
+      </div>
+      <div class="lp-spot lp-spot--care" data-spot="care" aria-hidden="true">
+        <img src="/static/landing/img/protege.webp" width="960" height="960" alt="" loading="lazy" decoding="async">
+        <svg class="lp-flat" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#lp-hand-5"/></svg>
+      </div>
+      <form class="lp-ways" id="lp-ways" autocomplete="off">
+        <fieldset>
+          <legend class="lp-h2small" data-cal>A tu manera</legend>
+          <p class="lp-ways-intro" data-cal data-js>Cinco dedos, cinco formas de ver esta pared. Elige una.</p>
+          <noscript><p class="lp-ways-intro" data-cal>Sin JavaScript, esta página sigue lo que pide tu equipo: modo oscuro, más contraste y el tamaño de letra de tu navegador.</p></noscript>
+          <div class="lp-ways-hand">
+            <div class="lp-spot lp-spot--ways" data-spot="ways" aria-hidden="true">
+              <img src="/static/landing/img/cuida.webp" width="960" height="960" alt="" loading="lazy" decoding="async">
+              <svg class="lp-flat" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#lp-hand-5"/></svg>
+            </div>
+            <label class="lp-way lp-way--1" data-look="claro" data-js><input type="radio" name="way" value="claro"><span>Claro</span></label>
+            <label class="lp-way lp-way--2" data-look="oscuro" data-js><input type="radio" name="way" value="oscuro"><span>Oscuro</span></label>
+            <label class="lp-way lp-way--3" data-look="contraste-claro" data-js><input type="radio" name="way" value="contraste-claro"><span>Alto contraste claro</span></label>
+            <label class="lp-way lp-way--4" data-look="contraste-oscuro" data-js><input type="radio" name="way" value="contraste-oscuro"><span>Alto contraste oscuro</span></label>
+            <label class="lp-way lp-way--5" data-look="suave" data-js><input type="radio" name="way" value="suave"><span>Suave</span></label>
+          </div>
+        </fieldset>
+        <p class="lp-ways-more" data-cal data-js><button type="button" class="lp-btn" data-open-access>Cambiar letra, tamaño, espacio y movimiento</button></p>
+      </form>
+    </section>
+
+    <!-- ── Todas las herramientas ─────────────────────────── -->
+    <section class="lp-index" id="herramientas" aria-labelledby="herramientas-t">
+      <div class="lp-index-head" data-cal>
+        <h2 class="lp-h2small" id="herramientas-t">Todas las herramientas</h2>
+        <p>Si ya sabes a qué vienes, entra directo.</p>
+      </div>
+      <div class="lp-tools" data-cal>
+        <div>
+          <h3>Aprender</h3>
+          <ul>
+            <li><a href="/aula">Aula de Señas</a> <span>Lengua de Señas Ecuatoriana, paso a paso y a tu ritmo.</span></li>
+            <li><a href="/privacidad">Privacidad y tus datos</a> <span>Descarga o borra lo que se guardó de ti.</span></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Jugar en clase</h3>
+          <ul>
+            <li><a href="/gestiedu">GestiEdu</a> <span>Contar, verdadero o falso y opción múltiple, sin tocar el teclado.</span></li>
+            <li><a href="/motivasign">MotivaSign</a> <span>Quince gestos para imitar, con reloj o sin él.</span></li>
+            <li><a href="/virtualpainter">VirtualPainter</a> <span>Dibujo libre y trazos, para la clase de arte.</span></li>
+            <li><a href="/airpiano">AirPiano</a> <span>Música que ejercita los dedos, uno por uno.</span></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Enseñar</h3>
+          <ul>
+            <li><a href="/panel">Panel docente</a> <span>El avance y las notas de tu curso.</span></li>
+            <li><a href="/attendeye">AttendEye</a> <span>Asistencia, con reporte en CSV y PDF. Participación, en CSV.</span></li>
+            <li><a href="/signstudio">Estudio de Señas</a> <span>Graba la seña de referencia y prueba cómo se reconoce.</span></li>
+            <li><a href="/validacion">Validación con intérprete</a> <span>Revisa una por una las señas antes de usarlas en un curso.</span></li>
+            <li><a href="/diagnostico">Diagnóstico del equipo</a> <span>Comprueba la cámara y la velocidad antes de la clase.</span></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Instalar y desarrollar</h3>
+          <ul>
+            <li><a href="/lti/setup">Conectar con Moodle</a> <span>Los datos que pide tu Moodle para registrar la herramienta.</span></li>
+            <li><a href="/testing">Testing Lab</a> <span>Banco de pruebas en vivo: manos, dedos y gestos.</span></li>
+            <li><a href="/docs">API Docs</a> <span>Los servicios del servidor, documentados y listos para probar.</span></li>
+            <li><a href="{{source_url}}" rel="noopener">GitHub</a> <span>El código fuente y la guía de instalación.</span></li>
+          </ul>
+          <p>Las manos las reconoce MediaPipe, una inteligencia artificial de Google que corre en tu navegador. El resto es JavaScript sin <span lang="en">frameworks</span>, Python con FastAPI, y Docker.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Preguntas ──────────────────────────────────────── -->
+    <section class="lp-faq" id="preguntas" aria-labelledby="preguntas-t">
+      <h2 class="lp-h2small" id="preguntas-t" data-cal>Preguntas frecuentes</h2>
+      <div class="lp-qas" data-cal>
+        <details class="lp-qa">
+          <summary>¿Qué es HandsOnEdu?</summary>
+          <p>HandsOnEdu es una plataforma educativa web, gratuita y de código abierto, que reconoce las manos con la cámara. Sirve para aprender lengua de señas con corrección en vivo y para participar en clase con gestos: responder, dibujar, tocar música o pasar lista.</p>
+        </details>
+        <details class="lp-qa">
+          <summary>¿Cuánto cuesta?</summary>
+          <p>Nada. Se usa gratis desde el navegador y el código tiene licencia MIT, que permite instalarlo, modificarlo y compartirlo sin pagar.</p>
+        </details>
+        <details class="lp-qa">
+          <summary>¿Qué necesito para usarla?</summary>
+          <p>Una computadora o un celular con cámara y un navegador actualizado: Chrome, Edge o Firefox. No se instala nada. La primera vez que usas la cámara se descargan unos 9 MB, que después quedan guardados en el navegador.</p>
+        </details>
+        <details class="lp-qa">
+          <summary>¿El video de mi cámara se graba o se envía?</summary>
+          <p>No se graba nunca, y solo se envía si tú lo permites. El reconocimiento corre dentro de tu navegador; si un equipo no puede hacerlo, la actividad pregunta antes de enviar la imagen al servidor, que la analiza y no la guarda. El servidor guarda tu nombre y tus resultados: qué seña practicaste, si fue correcta y cuánto tardaste. Si entras desde Moodle, también el curso y tu rol. El detalle está en <a href="/privacidad">Privacidad</a>.</p>
+        </details>
+        <details class="lp-qa">
+          <summary>¿Qué lengua de señas enseña?</summary>
+          <p>Lengua de Señas Ecuatoriana (LSEC). El catálogo tiene {{sign_total}} señas entre alfabeto, números y saludos; {{sign_ready}} se reconocen sin que nadie grabe nada. El resto necesita que un docente o intérprete grabe la seña de referencia. Se pueden agregar otras lenguas de señas con su propio catálogo.</p>
+        </details>
+        <details class="lp-qa">
+          <summary>¿Las señas están validadas por un intérprete?</summary>
+          <p>Todavía no. El contenido de LSEC es un borrador y así aparece en la plataforma. Incluye una herramienta para que un intérprete revise cada seña antes de usarla en un curso.</p>
+        </details>
+        <details class="lp-qa">
+          <summary>¿Es solo para personas sordas?</summary>
+          <p>No. Está pensada para personas sordas y para quienes quieren comunicarse con ellas, y también para clases donde conviene participar con las manos en lugar del teclado. Como las actividades piden mover las manos frente a una cámara, conviene prever una alternativa para quien no pueda hacerlo.</p>
+        </details>
+        <details class="lp-qa">
+          <summary>¿Funciona con Moodle?</summary>
+          <p>Sí. Se conecta por LTI 1.3: los estudiantes entran desde su curso y la nota de cada evaluación llega al libro de calificaciones. Está probada con Moodle 4.5.</p>
+        </details>
+        <details class="lp-qa">
+          <summary>¿Puedo instalarla en mi institución?</summary>
+          <p>Sí. Se instala con Docker en un servidor propio, y los datos quedan en ese servidor. El código y la guía de instalación están en GitHub.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- ── Queda un lugar ─────────────────────────────────── -->
+    <section class="lp-mural" id="mural" aria-labelledby="mural-t">
+      <div class="lp-mural-art" id="lp-mural-art" aria-hidden="true">
+        <picture><source media="(max-width: 700px)" srcset="/static/landing/img/mural-alto.webp" width="780" height="2100"><source media="(max-width: 1000px)" srcset="/static/landing/img/mural-medio.webp" width="820" height="1298"><img src="/static/landing/img/mural.webp" width="1600" height="1060" alt="" loading="lazy" decoding="async"></picture>
+      </div>
+      <div class="lp-mural-copy" data-cal>
+        <h2 class="lp-verb lp-mural-t" id="mural-t">Queda un lugar</h2>
+        <p>Hace más de 9.000 años, en la Patagonia, la gente dejó sus manos pintadas en la roca. En esta pared falta la tuya.</p>
+        <div class="lp-actions">
+          <button type="button" class="lp-btn lp-btn--main" data-stamp="mural" hidden>Dejar mi mano</button>
+          <button type="button" class="lp-btn" data-camera hidden>Usar mi cámara</button>
+          <a class="lp-btn" href="/aula">Entrar al Aula de Señas</a>
+        </div>
+        <p class="lp-mine" id="lp-mine" hidden>Tus huellas se guardan solo en este navegador. <button type="button" class="lp-link" id="lp-forget">Borrar mis huellas</button></p>
+        <p class="lp-said" id="lp-said-mural" role="status"></p>
+      </div>
+      <div class="lp-spot lp-spot--gap" data-spot="gap" id="lp-gap" aria-hidden="true"></div>
+    </section>
   </main>
 
-  <footer>
-    <div class="footer-brand">🖐️ HandsOnEdu</div>
-    <div class="footer-meta">Área de Innovación Educativa · <strong>Daniel&nbsp;Banegas</strong> — <strong>DUOTICS</strong></div>
-    <a href="/diagnostico" class="footer-link">🩺 Diagnóstico del equipo</a>
-    <a href="/privacidad" class="footer-link">🔒 Privacidad y tus datos</a>
-    <a href="https://github.com/dbanegasl/handsOnEdu" target="_blank" rel="noopener" class="footer-link">
-      GitHub →
-    </a>
+  <footer class="lp-foot" id="lp-foot">
+    <div class="lp-foot-in">
+      <p class="lp-foot-brand"><svg class="lp-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#lp-hand-5"/></svg> HandsOnEdu <span>{{version}}</span></p>
+      <nav aria-label="Enlaces del sitio">
+        <ul>
+          <li><a href="/aula">Aula de Señas</a></li>
+          <li><a href="/panel">Panel docente</a></li>
+          <li><a href="/signstudio">Estudio de Señas</a></li>
+          <li><a href="/lti/setup">Conectar con Moodle</a></li>
+          <li><a href="/diagnostico">Diagnóstico del equipo</a></li>
+          <li><a href="/privacidad">Privacidad y tus datos</a></li>
+          <li><a href="/testing">Testing Lab</a></li>
+          <li><a href="/docs">API</a></li>
+          <li><a href="{{source_url}}" rel="noopener">GitHub</a></li>
+        </ul>
+      </nav>
+      <p class="lp-foot-by">Hecho en Ecuador por <a href="https://banegas.dev/" rel="noopener">@BanegasDev</a> y <a href="https://duotics.dev/" rel="noopener">DUOTICS.DEV</a>.</p>
+      <p class="lp-foot-lic">Código con licencia MIT. Mano 3D: <span lang="en">WebXR Input Profiles</span> (MIT, © Amazon). Tipografías: Archivo, Atkinson Hyperlegible Next, Lexend y OpenDyslexic (OFL).</p>
+    </div>
   </footer>
 
+  <!-- ── Panel de accesibilidad ───────────────────────────── -->
+  <dialog class="lp-panel" id="lp-panel" aria-labelledby="lp-panel-t">
+    <form method="dialog" id="lp-panel-form" autocomplete="off">
+      <div class="lp-panel-head">
+        <h2 id="lp-panel-t" tabindex="-1">A tu manera</h2>
+        <button type="submit" class="lp-tool" id="lp-panel-close"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Cerrar</span></button>
+      </div>
+      <fieldset>
+        <legend>Contraste</legend>
+        <label><input type="radio" name="contraste" value="auto"> Automático</label>
+        <label><input type="radio" name="contraste" value="claro"> Claro</label>
+        <label><input type="radio" name="contraste" value="oscuro"> Oscuro</label>
+        <label><input type="radio" name="contraste" value="contraste-claro"> Alto contraste claro</label>
+        <label><input type="radio" name="contraste" value="contraste-oscuro"> Alto contraste oscuro</label>
+        <label><input type="radio" name="contraste" value="suave"> Suave</label>
+      </fieldset>
+      <fieldset>
+        <legend>Letra</legend>
+        <label><input type="radio" name="letra" value="sitio"> Del sitio</label>
+        <label class="lp-f-lexend"><input type="radio" name="letra" value="lexend"> Lexend</label>
+        <label class="lp-f-dyslexic"><input type="radio" name="letra" value="opendyslexic"> OpenDyslexic</label>
+        <label class="lp-f-system"><input type="radio" name="letra" value="sistema"> Del sistema</label>
+      </fieldset>
+      <fieldset>
+        <legend>Tamaño</legend>
+        <label><input type="radio" name="tamano" value="100"> 100 %</label>
+        <label><input type="radio" name="tamano" value="115"> 115 %</label>
+        <label><input type="radio" name="tamano" value="130"> 130 %</label>
+        <label><input type="radio" name="tamano" value="150"> 150 %</label>
+      </fieldset>
+      <fieldset>
+        <legend>Espacio entre letras y líneas</legend>
+        <label><input type="radio" name="espacio" value="normal"> Normal</label>
+        <label><input type="radio" name="espacio" value="amplio"> Amplio</label>
+      </fieldset>
+      <fieldset>
+        <legend>Movimiento</legend>
+        <label><input type="radio" name="movimiento" value="auto"> Automático</label>
+        <label><input type="radio" name="movimiento" value="quieto"> Quieto</label>
+      </fieldset>
+      <p class="lp-panel-end"><button type="button" class="lp-btn" id="lp-panel-reset">Volver a lo inicial</button></p>
+    </form>
+  </dialog>
+
+  <!-- ── Con tu cámara ────────────────────────────────────── -->
+  <dialog class="lp-cam" id="lp-cam" aria-labelledby="lp-cam-t">
+    <div class="lp-cam-card" id="lp-cam-ask">
+      <h2 id="lp-cam-t" tabindex="-1">Usar mi cámara</h2>
+      <p>La mano de la pared va a copiar la tuya. Si la mantienes abierta un segundo, deja tu huella con tu forma.</p>
+      <ul>
+        <li>El video se analiza en tu navegador. No se graba ni se envía.</li>
+        <li>La huella se guarda solo en este navegador y puedes borrarla.</li>
+        <li>La primera vez se descargan unos 9 MB.</li>
+      </ul>
+      <div class="lp-actions">
+        <button type="button" class="lp-btn lp-btn--main" id="lp-cam-on">Encender la cámara</button>
+        <button type="button" class="lp-btn" data-cam-close>Ahora no</button>
+      </div>
+    </div>
+    <div class="lp-cam-live" id="lp-cam-live" hidden>
+      <canvas id="lp-cam-view" width="240" height="180" aria-label="Tu cámara con los puntos de tu mano"></canvas>
+      <div class="lp-cam-info">
+        <p id="lp-cam-msg" role="status"></p>
+        <progress id="lp-cam-bar" max="100" value="0" aria-label="Descarga"></progress>
+      </div>
+      <div class="lp-actions">
+        <button type="button" class="lp-btn" id="lp-cam-plain" hidden>Dejar la huella sin cámara</button>
+        <button type="button" class="lp-btn lp-btn--main" id="lp-cam-off">Apagar la cámara</button>
+      </div>
+    </div>
+    <video id="lp-cam-video" playsinline muted hidden></video>
+  </dialog>
+
+  <!-- La marca: una mano de cinco trazos que cuenta (0 a 5 dedos) -->
+  <svg width="0" height="0" class="lp-defs" aria-hidden="true" focusable="false">
+{{marks}}
+  </svg>
+
+  <script src="/static/js/landing.js" defer></script>
 </body>
 </html>

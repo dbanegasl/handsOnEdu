@@ -39,6 +39,7 @@ const MODE_INFO = {
 const STATE = {
   socket: null,
   stream: null,
+  ask: 0,          // of the last request for the camera: only that one is used
   animFrame: null,
   mode: 'detection',
   processing: false,
@@ -127,16 +128,22 @@ function toggleCamera() {
 }
 
 async function startCamera() {
+  const mine = ++STATE.ask;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
       video: { width: 640, height: 480, facingMode: 'user' },
     });
+    if (mine !== STATE.ask) { // the button was pressed again while the browser was asking
+      stream.getTracks().forEach(t => t.stop());
+      return;
+    }
     STATE.stream = stream;
     video.srcObject = stream;
 
     await new Promise((resolve) => {
       video.addEventListener('loadedmetadata', resolve, { once: true });
     });
+    if (mine !== STATE.ask) return;
 
     // Set canvas dimensions
     const w = video.videoWidth || 640;
@@ -154,11 +161,13 @@ async function startCamera() {
     connectWS();
     startLoop();
   } catch (err) {
-    showError(`No se pudo acceder a la cámara: ${err.message}`);
+    showError('No podemos usar la cámara. ' + HO.cannotSee(err).text);
   }
 }
 
 function stopCamera() {
+  STATE.ask++;
+
   // Stop tracks
   if (STATE.stream) {
     STATE.stream.getTracks().forEach(t => t.stop());
@@ -338,7 +347,7 @@ function renderDetection(hands) {
       <div class="handedness-row">`;
     for (const h of hands) {
       const conf = typeof h.confidence === 'number' ? ` ${Math.round(h.confidence * 100)}%` : '';
-      html += `<span class="handedness-pill">${h.handedness === 'Left' ? '🫲 Izquierda' : '🫱 Derecha'}${conf}</span>`;
+      html += `<span class="handedness-pill">${h.handedness === 'Left' ? 'Izquierda' : 'Derecha'}${conf}</span>`;
     }
     html += `</div>`;
   } else {
@@ -396,18 +405,16 @@ function renderCounter(hands) {
   const count = hands[0].finger_count ?? 0;
   const colors = { 0: '#ef4444', 1: '#eab308', 2: '#eab308', 3: '#f97316', 4: '#f97316', 5: '#22c55e' };
   const color = colors[count] ?? '#ffffff';
-  const fingerEmojis = ['☝️', '✌️', '🤟', '🖖', '✋'];
-  let icons = '';
-  for (let i = 0; i < count; i++) icons += `<span>${fingerEmojis[i] ?? '🖐️'}</span>`;
+  const icon = HO.handIcon(['fist', 'one', 'two', 'three', 'four', 'five'][count] ?? 'five');
 
   resultsPanel.innerHTML = `
     <div class="results-section-title">Dedos levantados</div>
     <div class="big-number" style="color:${color};">${count}</div>
-    <div class="finger-icons">${icons || '<span style="color:var(--dark-muted)">✊</span>'}</div>`;
+    <div class="finger-icons">${icon}</div>`;
 }
 
 // gestures mode
-const GESTURE_EMOJI = HO.GESTURE_EMOJI;
+const gestureHand = (gesture) => HO.handIcon(HO.GESTURE_HAND[gesture] ?? 'five');
 
 function renderGestures(hands) {
   if (hands.length === 0) {
@@ -417,7 +424,6 @@ function renderGestures(hands) {
   const hand = hands[0];
   const gesture = hand.gesture ?? 'unknown';
   const raw = hand.gesture_raw ?? gesture;
-  const emoji = GESTURE_EMOJI[gesture] ?? '🖐️';
   const conf = typeof hand.confidence === 'number' ? `${Math.round(hand.confidence * 100)}%` : '—';
   const fu = hand.fingers_up || {};
   const fingerStr = ['thumb', 'index', 'middle', 'ring', 'pinky']
@@ -425,8 +431,8 @@ function renderGestures(hands) {
 
   resultsPanel.innerHTML = `
     <div class="gesture-display">
-      <div class="gesture-emoji">${emoji}</div>
-      <div class="gesture-name">${HO.gestureLabel(gesture)}</div>
+      <div class="gesture-emoji">${gestureHand(gesture)}</div>
+      <div class="gesture-name">${HO.gestureName(gesture)}</div>
       <div class="gesture-confidence" style="color:var(--dark-muted);font-size:0.8rem;margin-top:6px;">
         crudo: <code>${raw}</code> · confianza: ${conf}
       </div>
@@ -477,16 +483,15 @@ function renderTwoHands(hands) {
 }
 
 function handCardHtml(hand) {
-  const label = hand.handedness === 'Left' ? '🫲 Izquierda' : '🫱 Derecha';
+  const label = hand.handedness === 'Left' ? 'Izquierda' : 'Derecha';
   const count = hand.finger_count ?? 0;
   const gesture = hand.gesture ?? '—';
-  const emoji = GESTURE_EMOJI[gesture] ?? '🖐️';
   return `
     <div class="hand-card">
       <h4>${label}</h4>
       <div style="font-size:2rem;font-weight:900;text-align:center;line-height:1;">${count}</div>
       <div style="text-align:center;font-size:0.75rem;color:var(--dark-muted);margin:4px 0;">dedos</div>
-      <div style="text-align:center;font-size:1.5rem;">${emoji}</div>
+      <div style="text-align:center;font-size:2rem;">${gestureHand(gesture)}</div>
       <div style="text-align:center;font-size:0.75rem;color:var(--dark-muted);">${gesture.replace(/_/g, ' ')}</div>
     </div>`;
 }
@@ -496,7 +501,7 @@ function handCardHtml(hand) {
 function emptyHandsHtml(msg) {
   return `
     <div class="results-placeholder">
-      <span>👐</span>
+      <span>${HO.handIcon('hands')}</span>
       <span>${msg}</span>
     </div>`;
 }

@@ -207,8 +207,8 @@ def lti_deeplink(body: DeepLinkIn, ctx: dict = Depends(require_lti), db: Session
     unknown = [u for u in body.units if u not in units]
     if unknown:
         raise HTTPException(422, f"Unidades desconocidas: {', '.join(unknown)}")
-    items = [services.course_content_item()] if body.course else []
-    items += [services.unit_content_item(units[u], body.graded) for u in body.units]
+    items = [services.course_content_item(body.hand_help)] if body.course else []
+    items += [services.unit_content_item(units[u], body.graded, body.hand_help) for u in body.units]
     if not items:
         raise HTTPException(422, "Elige al menos una unidad o el curso completo")
     accept = (launch.deep_linking or {}).get("accept_multiple", True)
@@ -252,7 +252,10 @@ def tool_config():
         "redirection_uris": [launch_url()],
         "jwks_url": f"{base}/lti/jwks",
         "deep_linking_url": launch_url(),
-        "custom_parameters": {"unit": "Opcional: id de unidad del catálogo (p. ej. u1). Lo completa el Deep Linking."},
+        "custom_parameters": {
+            "unit": "Opcional: id de unidad del catálogo (p. ej. u1). Lo completa el Deep Linking.",
+            services.HAND_HELP: "Opcional: 1 = adaptación, las señas hechas con la mano 3D suman en la evaluación.",
+        },
         "scopes": [AGS_SCOPE_SCORE],
         "launch_container": "Nueva ventana (la cámara no funciona en iframes sin permiso explícito)",
     }

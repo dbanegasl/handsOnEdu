@@ -26,19 +26,21 @@ handsOnEdu/
 │   │   ├── attendeye/
 │   │   └── virtual_painter/
 │   └── static/                    # Frontend (servido directamente por FastAPI)
-│       ├── index.html             # Landing page
+│       ├── index.html             # Portada (plantilla: la rellena app/landing.py)
 │       ├── testing.html           # Testing Lab
 │       ├── gestiedu.html
 │       ├── motivasign.html
 │       ├── attendeye.html
 │       ├── virtualpainter.html
 │       ├── css/
-│       │   ├── styles.css         # Landing + Testing Lab
+│       │   ├── landing.css        # Portada
+│       │   ├── styles.css         # GestiEdu y Testing Lab
 │       │   ├── gestiedu.css
 │       │   ├── motivasign.css
 │       │   ├── attendeye.css
 │       │   └── virtualpainter.css
 │       └── js/
+│           ├── landing*.js        # Portada: página, mano, pared, guion y cámara
 │           ├── webcam.js          # Testing Lab engine
 │           ├── gestiedu.js
 │           ├── motivasign.js
@@ -143,7 +145,7 @@ PAGES = {
 
 ### 3. Actualizar la landing page
 
-En `app/static/index.html`, añadir o actualizar la tarjeta del módulo con el badge "✅ Disponible" y un enlace `<a href="/mi-modulo">`.
+La portada no tiene tarjetas: cada módulo tiene su enlace en *Todas las herramientas* (`#herramientas` en `app/static/index.html`), en el grupo de quien lo usa. Una actividad con gestos puede aparecer además en el capítulo *Juega*. Si es una página pública, agrega su ruta a `PUBLIC_PAGES` (`app/landing.py`), que alimenta `sitemap.xml`. Más en [docs/modules/landing.md](./modules/landing.md).
 
 ### 4. (Opcional) Lógica Python en `app/modules/mi_modulo/`
 

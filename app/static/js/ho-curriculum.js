@@ -159,6 +159,16 @@
     return { letter: 'D', label: 'Sigue practicando', passed: false };
   }
 
+  /**
+   * Points of an activity. A sign made with the 3D hand open does not count in
+   * an evaluation unless the teacher allows it (`helpCounts`); the server
+   * (app/api/learning.py) applies the same rule when it saves the result.
+   * @param results [{correct, helped}] (holes: signs not reached)
+   */
+  function points(results, helpCounts) {
+    return (results || []).filter((r) => r && r.correct && (helpCounts || !r.helped)).length;
+  }
+
   // ── Reference video disclosure ─────────────────────────────────────────────
 
   function formatDate(iso) {
@@ -221,6 +231,7 @@
     this.bestScore = 0;
     this.score = 0;
     this.feedback = [];
+    this.fix = [];
     this.rec.clearHistory();
   };
 
@@ -238,8 +249,8 @@
       : { ok: false, score: 0, feedback: [] };
     this.score = 0.6 * this.score + 0.4 * res.score;
     this.bestScore = Math.max(this.bestScore, res.score);
-    if (res.feedback && res.feedback.length) this.feedback = res.feedback;
-    if (res.ok) this.feedback = [];
+    if (res.feedback && res.feedback.length) { this.feedback = res.feedback; this.fix = res.fix || []; }
+    if (res.ok) { this.feedback = []; this.fix = []; }
 
     if (this.sign.kind === 'dynamic') {
       if (res.ok) this.done = true;
@@ -264,6 +275,7 @@
       score: this.score,
       bestScore: this.bestScore,
       feedback: this.feedback,
+      fix: this.fix,
     };
   };
 
@@ -280,6 +292,7 @@
     shuffle: shuffle,
     buildQuiz: buildQuiz,
     grade: grade,
+    points: points,
     mediaInfo: mediaInfo,
     HoldVerifier: HoldVerifier,
   };

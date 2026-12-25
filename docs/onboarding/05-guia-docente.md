@@ -27,7 +27,7 @@ Al abrir la actividad de una unidad, esa unidad queda **abierta para el estudian
 | **Repaso** | Practicar las señas que menos domina o que no practica hace días | No |
 | **Deletreo** | Deletrear palabras letra por letra | No |
 
-La cámara funciona **en el equipo del estudiante**: el video no se envía a ningún servidor.
+La cámara funciona **en el equipo del estudiante**: el video no se envía a ningún servidor. Si un navegador no puede reconocer las manos, la actividad pregunta «¿Enviar la imagen de tu cámara?» antes de usar el servidor de HandsOnEdu, que la analiza y no la guarda.
 
 **⏱ Sin límite de tiempo:** si un estudiante necesita más tiempo (por ejemplo, por una dificultad motriz), puede pulsar ⏱ en la barra superior del Aula. La Evaluación y el Repaso esperan su seña, y *Saltar* sigue disponible. En el panel, esas sesiones aparecen marcadas con «⏱ sin límite de tiempo». Acuerde con su institución si se permite en evaluaciones con nota.
 

@@ -46,6 +46,9 @@ class Settings:
     # the in-browser engine).
     models_dir: Path
     content_dir: Path
+    # Videos shown to the people who review the content (<language>/manifest.json,
+    # docs/modules/validacion.md). Never in the repository nor under /static.
+    review_media_dir: Path
     # Public origin of the tool as the LMS and browsers reach it (LTI redirect
     # URIs, JWKS URL, deep-linking targets). No trailing slash.
     public_base_url: str
@@ -57,6 +60,12 @@ class Settings:
     # Announced retention after the last activity, in days (0 = not announced);
     # also the default of `python -m app.privacy purge`.
     data_retention_days: int = 0
+    # Shown on the landing page and in its structured data (REQ-025): the
+    # repository people are sent to and, optionally, the institution that
+    # publishes this installation. Empty publisher = the project itself.
+    source_url: str = "https://github.com/dbanegasl/handsOnEdu"
+    site_publisher: str = ""
+    site_publisher_url: str = ""
 
     @property
     def is_dev(self) -> bool:
@@ -72,10 +81,14 @@ def load_settings() -> Settings:
         vendor_dir=Path(_env("VENDOR_DIR", str(BASE_DIR / "vendor"))),
         models_dir=Path(_env("MODELS_DIR", str(BASE_DIR / "models"))),
         content_dir=Path(__file__).resolve().parent / "content",
+        review_media_dir=data_dir / "review-media",
         public_base_url=_env("PUBLIC_BASE_URL", "http://localhost:9876").rstrip("/"),
         privacy_controller=_env("PRIVACY_CONTROLLER"),
         privacy_contact=_env("PRIVACY_CONTACT"),
         data_retention_days=_int_env("DATA_RETENTION_DAYS", 0),
+        source_url=_env("SITE_SOURCE_URL") or Settings.source_url,
+        site_publisher=_env("SITE_PUBLISHER"),
+        site_publisher_url=_env("SITE_PUBLISHER_URL").rstrip("/"),
     )
 
 

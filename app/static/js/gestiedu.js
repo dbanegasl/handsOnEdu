@@ -15,6 +15,9 @@ const MIN_CONFIDENCE  = 0.6;   // ignore low-confidence hands (face/forearm fals
 // Numeral emojis for 3 and 4 — no Unicode emoji shows 3 or 4 raised fingers, so
 // the hand-shape cue lives in the question hint instead.
 const FINGER_EMOJI = { 1: '☝️', 2: '✌️', 3: '3️⃣', 4: '4️⃣', 5: '✋' };
+// The emojis are what results have stored since v0.5; the screen shows the 3D hand's pictures.
+const HAND_OF = { '☝️': 'one', '✌️': 'two', '3️⃣': 'three', '4️⃣': 'four', '✋': 'five', '👍': 'thumbs-up', '✊': 'fist' };
+const handOf = (emoji, alt) => (HAND_OF[emoji] ? HO.handIcon(HAND_OF[emoji], alt) : emoji);
 
 // ── Questions ────────────────────────────────────────────────────────────────
 
@@ -22,55 +25,55 @@ const QUESTIONS = [
   {
     type: 'counting', subject: 'Matemáticas', emoji: '📚',
     visual: '⭐⭐⭐', text: '¿Cuántas estrellas hay?',
-    answer: 3, hint: 'Muestra 3 dedos ✋',
+    answer: 3, hint: 'Muestra 3 dedos {three}',
   },
   {
     type: 'truefalse', subject: 'Matemáticas', emoji: '🔢',
     text: '¿2 + 2 = 4?',
-    answer: true, hint: '👍 Verdadero  ·  ✊ Falso',
+    answer: true, hint: '{thumbs-up} Verdadero  ·  {fist} Falso',
   },
   {
     type: 'counting', subject: 'Ciencias', emoji: '🌿',
     visual: '🐶🐱🐭🐹', text: '¿Cuántos animales hay?',
-    answer: 4, hint: 'Muestra 4 dedos ✋',
+    answer: 4, hint: 'Muestra 4 dedos {four}',
   },
   {
     type: 'choice', subject: 'Ciencias', emoji: '🌿',
     text: '¿Qué animal puede volar?',
     options: ['🐟 Pez', '🦅 Águila', '🐕 Perro'], answer: 2,
-    hint: '☝️ Pez  ·  ✌️ Águila  ·  3️⃣ Perro',
+    hint: '{one} Pez  ·  {two} Águila  ·  {three} Perro',
   },
   {
     type: 'truefalse', subject: 'Ciencias', emoji: '🌿',
     text: '¿El sol sale por la noche?',
-    answer: false, hint: '👍 Verdadero  ·  ✊ Falso',
+    answer: false, hint: '{thumbs-up} Verdadero  ·  {fist} Falso',
   },
   {
     type: 'counting', subject: 'Matemáticas', emoji: '📚',
     visual: '🍎🍊🍋🍇🍓', text: '¿Cuántas frutas hay?',
-    answer: 5, hint: 'Muestra 5 dedos ✋',
+    answer: 5, hint: 'Muestra 5 dedos {five}',
   },
   {
     type: 'choice', subject: 'Lengua', emoji: '📖',
     text: '¿Cuál es la fruta amarilla?',
     options: ['🍎 Manzana', '🍌 Banano', '🍇 Uvas'], answer: 2,
-    hint: '☝️ Manzana  ·  ✌️ Banano  ·  3️⃣ Uvas',
+    hint: '{one} Manzana  ·  {two} Banano  ·  {three} Uvas',
   },
   {
     type: 'truefalse', subject: 'Matemáticas', emoji: '🔢',
     text: '¿3 + 3 = 6?',
-    answer: true, hint: '👍 Verdadero  ·  ✊ Falso',
+    answer: true, hint: '{thumbs-up} Verdadero  ·  {fist} Falso',
   },
   {
     type: 'counting', subject: 'Matemáticas', emoji: '📚',
     visual: '🌟🌟', text: '¿Cuántas estrellas ves?',
-    answer: 2, hint: 'Muestra 2 dedos ✌️',
+    answer: 2, hint: 'Muestra 2 dedos {two}',
   },
   {
     type: 'choice', subject: 'Ciencias', emoji: '🌿',
     text: '¿Qué necesita una planta para crecer?',
     options: ['💧 Agua y sol', '🍕 Pizza', '📱 Celular'], answer: 1,
-    hint: '☝️ Agua y sol  ·  ✌️ Pizza  ·  3️⃣ Celular',
+    hint: '{one} Agua y sol  ·  {two} Pizza  ·  {three} Celular',
   },
 ];
 
@@ -241,7 +244,7 @@ async function startCamera() {
     connectWS();
     startLoop();
   } catch (err) {
-    showCameraError(err.message);
+    showCameraError(HO.cannotSee(err));
   }
 }
 
@@ -255,7 +258,9 @@ function stopCamera() {
   if (overlayCtx) overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
 }
 
-function showCameraError(msg) {
+/** Nobody can see the hands: say why, with the focus on the way out. */
+function showCameraError(why) {
+  stopCamera();
   // Remove any existing overlay
   const existing = document.getElementById('camera-overlay');
   if (existing) existing.remove();
@@ -263,19 +268,25 @@ function showCameraError(msg) {
   const overlay = document.createElement('div');
   overlay.id = 'camera-overlay';
   overlay.className = 'camera-overlay';
+  overlay.setAttribute('role', 'alertdialog');
+  overlay.setAttribute('aria-labelledby', 'camera-title');
+  overlay.setAttribute('aria-describedby', 'camera-text');
   overlay.innerHTML = `
     <div class="camera-card">
       <span class="camera-icon">📷</span>
-      <h3>Cámara no disponible</h3>
-      <p>${msg || 'No se pudo acceder a la cámara. Por favor, permite el acceso en tu navegador e intenta de nuevo.'}</p>
+      <h3 id="camera-title">${why.title}</h3>
+      <p id="camera-text">${why.text}</p>
       <button class="btn-cam-ok" id="btn-cam-dismiss">Volver al inicio</button>
     </div>`;
   document.body.appendChild(overlay);
 
-  document.getElementById('btn-cam-dismiss').addEventListener('click', () => {
+  const back = document.getElementById('btn-cam-dismiss');
+  back.addEventListener('click', () => {
     overlay.remove();
     showState('idle');
+    document.getElementById('btn-start').focus();
   });
+  back.focus();
 }
 
 // ── WebSocket ─────────────────────────────────────────────────────────────────
@@ -294,10 +305,14 @@ function updateConnBadge(status) {
 }
 
 function connectWS() {
+  let seen = false; // in this game: if the server drops later, the quiz waits for it
   socket = HO.createHandSource({
     onResult: handleResult,
     onStatus: (status) => {
       updateConnBadge(status);
+      if (status === 'connected') seen = true;
+      if (status === 'disconnected' && !seen && !HO.askingToSendVideo()) return showCameraError(HO.cannotSee());
+      if (status === 'connected' && !GAME.results.length) GAME.startedAt = Date.now(); // the wait for the engine or for the permission is not play time
       if (status !== 'connected' && (GAME.state === 'detecting' || GAME.state === 'confirming')) {
         resetHold();
         updateGestureDisplay(null);
@@ -476,7 +491,7 @@ function loadQuestion(index) {
       html += `
         <div class="choice-option">
           <span class="finger-num">${num}</span>
-          <span>${emoji} ${opt}</span>
+          <span>${handOf(emoji)} ${opt}</span>
         </div>`;
     });
     html += '</div>';
@@ -486,7 +501,7 @@ function loadQuestion(index) {
   }
 
   // Hint
-  qHint.textContent = q.hint;
+  qHint.innerHTML = HO.handText(q.hint);
 
   // Slide-in animation
   questionCard.style.animation = 'none';
@@ -546,7 +561,8 @@ function showFeedback(correct, answer, question) {
 
   if (!correct) {
     const expected = getExpectedEmoji(question);
-    feedbackDetail.textContent = `La respuesta era: ${expected}`;
+    const said = question.type === 'truefalse' ? (question.answer ? 'Verdadero' : 'Falso') : String(question.answer);
+    feedbackDetail.innerHTML = `La respuesta era: ${handOf(expected)} ${said}`;
   } else {
     feedbackDetail.textContent = '';
   }
@@ -681,7 +697,8 @@ function resetHold() {
 // ── Gesture display ───────────────────────────────────────────────────────────
 
 function updateGestureDisplay(answer) {
-  gestureEmoji.textContent = answer?.emoji  ?? '🤔';
+  const shown = answer?.emoji ?? '🤔';
+  if (gestureEmoji.dataset.shown !== shown) { gestureEmoji.dataset.shown = shown; gestureEmoji.innerHTML = handOf(shown); }
   gestureName.textContent  = answer?.label  ?? 'Sin gesto detectado';
 }
 

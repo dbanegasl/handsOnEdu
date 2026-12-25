@@ -11,6 +11,9 @@ ORM models.
 - Lti*             — LTI 1.3 (REQ-019): tool keys, registered platforms and
                      deployments, one-time OIDC login states, launches, the
                      launch a session belongs to, and AGS score submissions.
+- SignReview       — recognition test of a sign with an interpreter (camera).
+- ContentReviewer  — someone who reviews the content with their own link, and
+  ContentAnswer      every answer they saved (the latest per sign counts).
 
 Schema changes need a migration (TD-012): after editing a model run
 `alembic revision --autogenerate -m "…"` (see app/migrate.py); CI fails if
@@ -348,3 +351,49 @@ class SignReview(Base):
     note: Mapped[str | None] = mapped_column(Text)
     engine: Mapped[dict] = mapped_column(JSON, default=dict)         # templates, model, app version
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now, index=True)
+
+
+class ContentReviewer(Base):
+    """
+    Someone who reviews the content of the signs with a personal link
+    (/validacion → Contenido). Name and role are personal data: deleting the
+    row deletes their answers. The link carries `<id>.<secret>`; only the hash
+    of the secret is stored, and none after bringing the row from another
+    database (the teacher makes a new link there if it is needed).
+    """
+
+    __tablename__ = "content_reviewers"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=_uuid)
+    language: Mapped[str] = mapped_column(String(16), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    role: Mapped[str] = mapped_column(String(12))                    # professional | deaf
+    secret_hash: Mapped[str | None] = mapped_column(String(64))
+    expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+
+    answers: Mapped[list["ContentAnswer"]] = relationship(
+        back_populates="reviewer", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+
+class ContentAnswer(Base):
+    """
+    What a reviewer answered about one sign, as saved: rows are only added, so
+    the history stays, and the latest one of each reviewer and sign counts.
+    `seen` has the fingerprint of the text, 3D hand and videos each answer was
+    about: if one changes, that answer stops counting (app/content_review.py).
+    The browser makes the id, so sending the same save twice stores it once.
+    """
+
+    __tablename__ = "content_answers"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    reviewer_id: Mapped[str] = mapped_column(ForeignKey("content_reviewers.id", ondelete="CASCADE"), index=True)
+    sign_id: Mapped[str] = mapped_column(String(40))
+    answers: Mapped[dict] = mapped_column(JSON)
+    seen: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=_now)
+
+    reviewer: Mapped[ContentReviewer] = relationship(back_populates="answers")

@@ -1,4 +1,4 @@
-/* Validación con intérprete (/validacion, REQ-023): an LSEC interpreter tests
+/* Validación → Reconocimiento (/validacion, REQ-023): an LSEC interpreter tests
  * each sign of the units used in class — is the content right, is the sign
  * accepted when done well, is it REJECTED when done with typical learner
  * mistakes — with exactly the Aula's evaluation rule (HO.Curriculum.QUIZ +
@@ -195,6 +195,7 @@
     catalog: null, templates: [], model: null, recognizer: null,
     latest: [],            // latest review of each sign (server)
     plan: [], idx: 0, cur: null, sitting: null,
+    visit: 0,              // changes when the camera is stopped: one that arrives later is switched off
     stream: null, source: null, raf: null, hands: [], trial: null, video: null, canvas: null, ctx: null,
   };
 
@@ -220,6 +221,7 @@
 
   function show(id) {
     for (const s of ['vl-setup', 'vl-review', 'vl-report']) $(s).hidden = s !== id;
+    $('vl-parts').hidden = id === 'vl-review';      // a stray click would lose the trials of the sign
     root.scrollTo(0, 0);
   }
 
@@ -287,14 +289,22 @@
   // ── Camera ──────────────────────────────────────────────────────────────
   async function startCamera() {
     if (V.stream) return;
+    const mine = V.visit;
+    let stream;
     try {
-      V.stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
+      stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
     } catch (err) {
-      $('vl-cam-status').textContent = '⚠️ Sin cámara: ' + err.message + '. Abre /diagnostico para ver cómo arreglarlo.';
+      $('vl-cam-status').textContent = '⚠️ No podemos usar la cámara. ' + root.HO.cannotSee(err).text + ' Abre /diagnostico para ver cómo arreglarlo.';
       return;
     }
-    V.video.srcObject = V.stream;
+    if (mine !== V.visit) { // left while the browser was asking
+      stream.getTracks().forEach((t) => t.stop());
+      return;
+    }
+    V.stream = stream;
+    V.video.srcObject = stream;
     await V.video.play();
+    if (mine !== V.visit) return;
     V.canvas.width = V.video.videoWidth || 640;
     V.canvas.height = V.video.videoHeight || 480;
     $('vl-cam-status').textContent = 'Cargando el reconocimiento de manos…';
@@ -325,6 +335,7 @@
   }
 
   function stopCamera() {
+    V.visit++;
     if (V.raf) cancelAnimationFrame(V.raf);
     V.raf = null;
     if (V.source) V.source.close();
@@ -670,5 +681,14 @@
     boot().catch((err) => toast('No se pudo cargar: ' + err.message, true));
   }
 
-  init();
+  /** The other part was opened: the camera does not stay on. */
+  function leave() {
+    if ($('vl-review').hidden) return;
+    stopCamera();
+    show('vl-setup');
+  }
+
+  // With the content part (validacion-contenido.js) it starts when it is opened, and never with a reviewer's link.
+  if (root.HO.ContentReview) root.HO.ContentReview.recognition({ open: init, leave: leave });
+  else init();
 })(typeof window !== 'undefined' ? window : globalThis);

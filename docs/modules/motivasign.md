@@ -29,9 +29,18 @@ Módulo de aprendizaje interactivo de señas básicas. El estudiante ve la seña
 ### ⚡ Desafío
 
 - 10 señas aleatorias del catálogo (barajadas sin repetición).
+- El reloj empieza cuando el reconocimiento de manos está listo. Mientras se descarga, o mientras está abierta la pregunta «¿Enviar la imagen de tu cámara?», la pantalla dice «Un momento».
 - 2500 ms de lectura → detección activa.
 - Timeout de 6000 ms por seña — si no detecta el gesto, avanza automáticamente como fallido.
 - Calificación final A/B/C/D con grilla de resultados.
+
+### Cuando no se pueden ver las manos
+
+En los dos modos, el juego no empieza ni guarda nada. Pasa si no hay cámara, si el navegador no tiene permiso, si se responde «No enviar» o si el servidor no contesta. La pantalla dice qué ocurre y qué hacer, la cámara se apaga y el foco queda en «Salir», que un lector de pantalla lee junto con el motivo. Los textos salen de `HO.cannotSee()` (`ho-common.js`).
+
+Si el servidor que reconoce las manos se cae a mitad del juego, el reloj se detiene y la seña vuelve a empezar cuando regresa.
+
+Si se pulsa «Salir» con la pregunta del navegador abierta y se acepta después, la cámara se apaga apenas llega. Lo comprueba `tests/js/camera.test.cjs`, para esta página y las demás que piden la cámara.
 
 ---
 

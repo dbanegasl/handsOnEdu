@@ -36,6 +36,25 @@
     ok: 'OK 👌',
   };
 
+  // ── Pictures of a hand instead of hand emojis (static/hand3d, scripts/hand3d) ─
+  const GESTURE_HAND = {
+    fist: 'fist', open_hand: 'five', pointing: 'one', peace: 'two', thumbs_up: 'thumbs-up', shaka: 'call', i_love_you: 'ily', ok: 'ok',
+    '1_fingers': 'one', '2_fingers': 'two', '3_fingers': 'three', '4_fingers': 'four', '5_fingers': 'five',
+  };
+  /** <img> of a hand. Decorative by default: the text next to it says the same; `alt` when it stands alone. */
+  function handIcon(name, alt) {
+    return '<img class="ho-hand" src="/static/hand3d/icon-' + name + '.webp" alt="' + (alt || '') + '" width="24" height="24">';
+  }
+  /** Text of our own (never from a person) with {three}, {fist}… replaced by their pictures. */
+  function handText(text) {
+    return text.replace(/\{([a-z-]+)\}/g, (_, name) => handIcon(name));
+  }
+  /** gestureLabel() without its emoji, to go beside a picture. */
+  function gestureName(gesture) {
+    if (gesture === 'i_love_you') return 'Te amo (seña de Estados Unidos)';
+    return gestureLabel(gesture).replace(/\s*[^\p{L}\p{N}\s—]+$/u, '');
+  }
+
   /** Human-readable Spanish label for a gesture string. */
   function gestureLabel(gesture) {
     if (!gesture) return '—';
@@ -96,9 +115,97 @@
     }
   }
 
+  // ── Permission to send the camera ───────────────────────────────────────────
+  //
+  // Hands are recognised in the browser. One that cannot do it needs the server
+  // to look at the camera's frames, and that is for the person to decide: none
+  // is sent before they say yes. A yes lasts until they leave the page.
+
+  const ASK_BOX = 'display:block;position:fixed;inset:0;z-index:2147483647;box-sizing:border-box;margin:auto;' +
+    'width:min(31rem,calc(100% - 2rem));height:fit-content;max-height:calc(100% - 2rem);overflow:auto;padding:1.5rem;' +
+    'border:3px solid #15172b;border-radius:16px;background:#fff;color:#15172b;color-scheme:light;text-align:left;' +
+    'font-family:system-ui,sans-serif;font-size:1.0625rem;line-height:1.5;box-shadow:0 0 0 100vmax rgba(10,12,24,.72);';
+  const ASK_BUTTON = 'flex:1 1 11rem;min-height:3rem;padding:.6rem 1rem;border:2px solid #183390;border-radius:10px;' +
+    'font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer;';
+
+  let _maySend = false;
+  let _question = null; // { answer: Promise<boolean>, settle(yes) } while it is on screen
+
+  function askToSendVideo() {
+    if (_maySend) return Promise.resolve(true);
+    if (_question) return _question.answer;
+
+    const make = function (tag, text, css) {
+      const el = document.createElement(tag);
+      el.textContent = text;
+      el.style.cssText = css;
+      return el;
+    };
+    const dialog = make('dialog', '', ASK_BOX);
+    const title = make('h2', '¿Enviar la imagen de tu cámara?', 'margin:0 0 .6rem;font-size:1.35rem;line-height:1.25;color:inherit;');
+    const text = make('p', 'Este navegador no está reconociendo tus manos. El servidor de HandsOnEdu puede hacerlo si recibe la imagen ' +
+      'de tu cámara: la analiza mientras dura la actividad y no la guarda. Si no la envías, la actividad no verá tus manos.',
+      'margin:0;color:inherit;');
+    const row = make('div', '', 'display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.25rem;');
+    const no = make('button', 'No enviar', ASK_BUTTON + 'background:#fff;color:#183390;');
+    const yes = make('button', 'Enviar la imagen', ASK_BUTTON + 'background:#183390;color:#fff;');
+    title.id = 'ho-ask-title';
+    text.id = 'ho-ask-text';
+    dialog.id = 'ho-ask';
+    dialog.setAttribute('role', 'alertdialog');
+    dialog.setAttribute('aria-labelledby', title.id);
+    dialog.setAttribute('aria-describedby', text.id);
+    no.type = yes.type = 'button';
+    row.append(no, yes); // the safe answer gets the focus
+    dialog.append(title, text, row);
+    document.body.append(dialog);
+
+    const question = {};
+    question.answer = new Promise(function (resolve) {
+      question.settle = function (allowed) {
+        if (_question !== question) return;
+        _question = null;
+        _maySend = allowed;
+        if (dialog.open && dialog.close) dialog.close(); // gives the focus back
+        dialog.remove();
+        resolve(allowed);
+      };
+    });
+    no.addEventListener('click', function () { question.settle(false); });
+    yes.addEventListener('click', function () { question.settle(true); });
+    dialog.addEventListener('close', function () { question.settle(false); }); // Esc
+    _question = question;
+    if (dialog.showModal) {
+      dialog.showModal();
+    } else { // browsers from before 2022
+      dialog.setAttribute('open', '');
+      no.focus();
+    }
+    return question.answer;
+  }
+
+  /** While the question is on screen, a game must not count the time. */
+  const askingToSendVideo = function () { return !!_question; };
+
+  /**
+   * What to tell a person whose hands cannot be seen. `err`: what getUserMedia() failed with;
+   * without it the camera works, but neither this browser nor the server is recognising them.
+   */
+  function cannotSee(err) {
+    if (!err) {
+      return { title: 'No podemos ver tus manos', text: 'Este navegador necesita ayuda del servidor para reconocerlas, y el servidor no recibe la imagen de tu cámara: ' +
+        'no la enviaste o no hay conexión.' };
+    }
+    return { title: 'No podemos usar la cámara',
+      text: !navigator.mediaDevices ? 'El navegador solo la permite en una dirección segura, que empieza por https.'
+        : err.name === 'NotAllowedError' ? 'El navegador no tiene permiso para usarla. Actívalo en el icono que está junto a la dirección de la página.'
+          : err.name === 'NotFoundError' ? 'No se encontró una cámara en este equipo.'
+            : 'Quizás otro programa la está usando.' };
+  }
+
   // ── HandSocket: managed WebSocket to /ws/analyze ────────────────────────────
   //
-  // Handles URL building, the ping-pong `processing` backpressure flag, JSON
+  // Handles the person's permission, URL building, the ping-pong `processing` backpressure flag, JSON
   // shape validation, and uniform auto-reconnect with backoff. Replaces the
   // five hand-rolled connectWS() variants (only two of which reconnected).
 
@@ -110,6 +217,7 @@
     this._ws = null;
     this._processing = false;
     this._closing = false;
+    this._asking = false;
     this._reconnectMs = 1000;
     this._reconnectTimer = null;
   }
@@ -130,12 +238,20 @@
     }
     const self = this;
 
+    // The question comes once the server answers: some installs keep this service closed.
     ws.onopen = function () {
       self._reconnectMs = 1000;
       self._processing = false;
-      self._onStatus('connected');
+      self._asking = true;
+      askToSendVideo().then(function (allowed) {
+        self._asking = false;
+        if (self._closing) return;
+        if (!allowed) self.close();
+        if (!allowed || self._ws === ws) self._onStatus(allowed ? 'connected' : 'disconnected');
+      });
     };
     ws.onclose = function () {
+      self._ws = null;
       self._processing = false;
       self._onStatus('disconnected');
       if (!self._closing) self._scheduleReconnect();
@@ -169,7 +285,7 @@
   };
 
   HandSocket.prototype.isOpen = function () {
-    return this._ws && this._ws.readyState === WebSocket.OPEN;
+    return _maySend && !!this._ws && this._ws.readyState === WebSocket.OPEN;
   };
 
   HandSocket.prototype.isBusy = function () {
@@ -195,6 +311,7 @@
 
   HandSocket.prototype.close = function () {
     this._closing = true;
+    if (this._asking && _question) _question.settle(false);
     if (this._reconnectTimer) {
       clearTimeout(this._reconnectTimer);
       this._reconnectTimer = null;
@@ -276,9 +393,15 @@
     GESTURE_EMOJI: GESTURE_EMOJI,
     GESTURE_LABELS_ES: GESTURE_LABELS_ES,
     gestureLabel: gestureLabel,
+    gestureName: gestureName,
+    GESTURE_HAND: GESTURE_HAND,
+    handIcon: handIcon,
+    handText: handText,
     drawMirroredVideo: drawMirroredVideo,
     drawSkeleton: drawSkeleton,
     HandSocket: HandSocket,
+    askingToSendVideo: askingToSendVideo,
+    cannotSee: cannotSee,
     GestureStabilizer: GestureStabilizer,
     OneEuro: OneEuro,
   };

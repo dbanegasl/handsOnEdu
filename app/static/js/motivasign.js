@@ -78,6 +78,10 @@ let holdProgress = 0;            // 0–1
 // idle → (startGame) → reading → detecting → confirming → feedback → (loop or results)
 let phase = 'idle';
 
+let session        = 0;          // changes when a game is left, so that what it was waiting for does not go on
+let handsReady     = null;       // Promise<boolean>: can the hands be seen?
+let handsLost      = null;       // the same, as it is now; null until it is known
+
 let readingTimer   = null;
 let challengeTimer = null;
 let feedbackTimer  = null;
@@ -91,7 +95,7 @@ let elSignEmoji, elSignLabel, elSignHint;
 let elStatusMsg;
 let elNavBtns, elScoreDisplay, elScoreVal;
 let elProgressBar, elProgressFill, elProgressText;
-let elModeBadge;
+let elModeBadge, elExit;
 
 // ── Initialise ────────────────────────────────────────────────────────────────
 
@@ -114,12 +118,13 @@ document.addEventListener('DOMContentLoaded', () => {
   elProgressFill = document.getElementById('ms-progress-fill');
   elProgressText = document.getElementById('ms-progress-text');
   elModeBadge    = document.getElementById('ms-mode-badge');
+  elExit         = document.getElementById('ms-btn-exit');
 
   document.getElementById('btn-aprender').addEventListener('click', () => startGame('learn'));
   document.getElementById('btn-desafio').addEventListener('click',  () => startGame('challenge'));
   document.getElementById('ms-btn-prev').addEventListener('click',  prevSign);
   document.getElementById('ms-btn-next').addEventListener('click',  nextSign);
-  document.getElementById('ms-btn-exit').addEventListener('click',  exitGame);
+  elExit.addEventListener('click', exitGame);
   document.getElementById('ms-btn-replay').addEventListener('click', () => startGame('challenge'));
   document.getElementById('ms-btn-home').addEventListener('click',  goHome);
   document.getElementById('ms-btn-history').addEventListener('click', toggleHistory);
@@ -154,10 +159,6 @@ async function startGame(m) {
   savedAttempts = [];
   learnedSigns  = new Set();
   const learnerName = learnerPicker ? learnerPicker.value() : '';
-  if (learnerName && m === 'challenge') {
-    recorder = new HO.Learning.Recorder('motivasign', 'challenge', 'gestos');
-    recorder.start(learnerName);
-  }
 
   mode           = m;
   currentSignIdx = 0;
@@ -183,9 +184,41 @@ async function startGame(m) {
     challengeQueue = [...SIGNS].sort(() => Math.random() - 0.5).slice(0, 10);
   }
 
+  elExit.removeAttribute('aria-describedby');
   showScreen('screen-game');
-  await initCamera();
+  const mine = session;
+  if (mode === 'challenge') { // it is timed: nothing starts while the engine loads or the person decides about the camera
+    elSignEmoji.textContent = '✋';
+    elSignLabel.textContent = 'Un momento';
+    elSignHint.textContent  = '';
+    elStatusMsg.textContent = 'Preparando el reconocimiento de manos…';
+  }
+  const problem = await initCamera(mine);
+  if (mine !== session) return;
+  if (!problem && m === 'learn') loadSign(); // no clock: the sign can be read while the engine loads
+  const seen = !problem && await handsReady;
+  if (mine !== session) return;
+  if (!seen) return cannotSee(problem);
+  if (m === 'learn') return;
+  if (learnerName) { // not before: a game that never began leaves nothing saved
+    recorder = new HO.Learning.Recorder('motivasign', 'challenge', 'gestos');
+    recorder.start(learnerName);
+  }
   loadSign();
+}
+
+/** No camera, or nobody to recognise the hands: the game ends before it begins, and says why. */
+function cannotSee(problem) {
+  stopWebcam();
+  const why = HO.cannotSee(problem);
+  elSignEmoji.textContent = '📷';
+  elSignLabel.textContent = why.title;
+  elSignHint.textContent  = why.text;
+  elStatusMsg.textContent = 'Pulsa «Salir» y vuelve a intentarlo.';
+  elGestureBadge.textContent = '—';
+  elNavBtns.style.display = elScoreDisplay.style.display = elProgressBar.style.display = 'none';
+  elExit.setAttribute('aria-describedby', 'ms-sign-label ms-sign-hint ms-status-msg'); // read aloud with the focus
+  elExit.focus();
 }
 
 // ── Current sign accessor ─────────────────────────────────────────────────────
@@ -218,6 +251,12 @@ function loadSign(skipReading = false) {
   hideFeedback();
 
   if (mode === 'challenge') updateProgress();
+
+  if (handsLost) { // the server that sees them dropped: nothing is timed until it is back
+    phase = 'idle';
+    elStatusMsg.textContent = 'Se cortó la conexión. Seguimos cuando vuelva.';
+    return;
+  }
 
   if (skipReading) {
     enterDetecting();
@@ -532,16 +571,23 @@ async function toggleHistory() {
 
 // ── Camera initialisation ─────────────────────────────────────────────────────
 
-async function initCamera() {
+/** Resolves with what failed, or nothing. `mine`: the game that asks for the camera. */
+async function initCamera(mine) {
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
+    const got = await navigator.mediaDevices.getUserMedia({
       video: { width: 640, height: 480, facingMode: 'user' },
     });
+    if (mine !== session) { // the person left while the browser was asking
+      got.getTracks().forEach(t => t.stop());
+      return;
+    }
+    stream = got;
     elVideo.srcObject = stream;
 
     await new Promise(resolve =>
       elVideo.addEventListener('loadedmetadata', resolve, { once: true })
     );
+    if (mine !== session) return;
 
     const w = elVideo.videoWidth  || 640;
     const h = elVideo.videoHeight || 480;
@@ -551,7 +597,7 @@ async function initCamera() {
     connectWS();
     startLoop();
   } catch (err) {
-    elStatusMsg.textContent = `⚠️ Cámara no disponible: ${err.message}`;
+    return err;
   }
 }
 
@@ -571,6 +617,8 @@ function updateConnBadge(status) {
 }
 
 function connectWS() {
+  let ready;
+  handsReady = new Promise((resolve) => { ready = resolve; });
   socket = HO.createHandSource({
     onResult: (data) => {
       lastHands = (data.hands ?? []).filter(
@@ -578,7 +626,14 @@ function connectWS() {
       );
       processGesture(lastHands);
     },
-    onStatus: updateConnBadge,
+    onStatus: (status) => {
+      updateConnBadge(status);
+      const first = handsLost === null, lost = status !== 'connected';
+      if (status === 'connecting' || HO.askingToSendVideo() || lost === handsLost) return;
+      handsLost = lost;
+      if (first) ready(!lost);
+      else if (phase !== 'feedback') loadSign(); // the clock stops, or the sign starts again
+    },
   });
   socket.connect();
 }
@@ -625,6 +680,8 @@ function clearTimers() {
 }
 
 function stopWebcam() {
+  session++;
+  handsReady = handsLost = null;
   clearTimers();
 
   if (animFrame) {
@@ -640,6 +697,7 @@ function stopWebcam() {
   if (stream) {
     stream.getTracks().forEach(t => t.stop());
     stream = null;
+    ctx.clearRect(0, 0, elCanvas.width, elCanvas.height); // the last image would look like a camera still on
   }
 
   lastHands    = [];

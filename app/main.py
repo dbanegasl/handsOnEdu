@@ -2,6 +2,7 @@
 HandsOnEdu application entry point.
 
 Routers:
+- app.api.landing   — landing page, robots.txt, sitemap.xml, llms.txt, favicon
 - app.api.pages     — one HTML page per module
 - app.api.ws        — WS /ws/analyze (server-side landmark fallback)
 - app.api.signs     — sign-language catalogs + reference templates
@@ -19,12 +20,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.middleware.gzip import GZipMiddleware
 
-from app.api import attendance, diagnostics, learning, lti, pages, panel, privacy, reviews, signs, ws
+from app.api import attendance, content_reviews, diagnostics, landing, learning, lti, pages, panel, privacy, reviews, signs, ws
 from app.config import settings
 from app.db import init_db
 from app.http_cache import IMMUTABLE, LONG, REVALIDATE, CachedStaticFiles, vendored_mediapipe_version
 
-APP_VERSION = "0.24.1"
+APP_VERSION = "0.25.0"
 
 # Python's mimetypes has no entry for .mjs on slim images; ES-module imports
 # are rejected by browsers unless served with a JavaScript MIME type.
@@ -72,6 +73,7 @@ app.mount("/vendor", CachedStaticFiles(directory=settings.vendor_dir, check_dir=
 app.mount("/models", CachedStaticFiles(directory=settings.models_dir, check_dir=False, cache_control=LONG,
                                        precompressed=True), name="models")
 
+app.include_router(landing.router)
 app.include_router(pages.router)
 app.include_router(ws.router)
 app.include_router(signs.router)
@@ -82,6 +84,7 @@ app.include_router(attendance.router)
 app.include_router(privacy.router)
 app.include_router(diagnostics.router)
 app.include_router(reviews.router)
+app.include_router(content_reviews.router)
 
 
 def _json_safe(value):

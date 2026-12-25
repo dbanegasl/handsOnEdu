@@ -13,8 +13,9 @@
  *   (connect / sendFrame / close / isOpen / isBusy, onResult / onStatus) and
  *   emits the same result JSON, so modules switch engines by changing a
  *   constructor call: `HO.createHandSource({...})`.
- * - If the engine cannot load (no WASM/WebGL, blocked download) it falls back
- *   transparently to the server WebSocket. `?engine=server` forces the server.
+ * - If the engine cannot load (no WASM/WebGL, blocked download) the server's
+ *   WebSocket is left, and `HO.HandSocket` asks the person before sending it
+ *   anything. `?engine=server` goes straight to that question.
  *
  * Load after ho-common.js.
  */
@@ -163,10 +164,11 @@
   let _landmarkerPromise = null;
   let _vision = null;         // {mod, fileset, model}
 
-  async function _importVision() {
+  async function _importVision(localOnly) {
     try {
       return { mod: await import(VENDOR_BASE + 'vision_bundle.mjs'), base: VENDOR_BASE };
-    } catch (_) {
+    } catch (err) {
+      if (localOnly) throw err;
       return { mod: await import(CDN_BASE + 'vision_bundle.mjs'), base: CDN_BASE };
     }
   }
@@ -196,12 +198,12 @@
     return lm;
   }
 
-  async function _loadLandmarker() {
-    const { mod, base } = await _importVision();
+  async function _loadLandmarker(localOnly) {
+    const { mod, base } = await _importVision(localOnly);
     const fileset = await mod.FilesetResolver.forVisionTasks(base + 'wasm');
     const delegates = softwareRenderer() ? ['CPU'] : ['GPU', 'CPU'];
     let lastErr = null;
-    for (const model of [MODEL_LOCAL, MODEL_CDN]) {
+    for (const model of localOnly ? [MODEL_LOCAL] : [MODEL_LOCAL, MODEL_CDN]) {
       for (const delegate of delegates) {
         _vision = { mod: mod, fileset: fileset, model: model };
         try {
@@ -214,9 +216,10 @@
     throw lastErr || new Error('HandLandmarker unavailable');
   }
 
-  function getLandmarker() {
+  /** `localOnly`: never ask the CDN (the landing page makes no third-party requests). */
+  function getLandmarker(localOnly) {
     if (!_landmarkerPromise) {
-      _landmarkerPromise = _loadLandmarker().catch((err) => {
+      _landmarkerPromise = _loadLandmarker(localOnly === true).catch((err) => {
         _landmarkerPromise = null; // allow a later retry
         throw err;
       });
@@ -263,7 +266,7 @@
       self._onStatus('connected');
     }).catch(function (err) {
       if (self._closing) return;
-      console.warn('[HO] Motor de manos en el navegador no disponible; usando servidor.', err);
+      console.warn('[HO] Motor de manos en el navegador no disponible; se pregunta si usar el servidor.', err);
       self._fallback();
     });
   };
@@ -352,7 +355,7 @@
     return 'browser';
   }
 
-  /** Factory used by every module: in-browser engine, server as fallback. */
+  /** Factory used by every module: in-browser engine; the server only if the person allows it. */
   function createHandSource(options) {
     if (preferredEngine() === 'server' || typeof WebAssembly !== 'object') {
       return new global.HO.HandSocket(options);
@@ -368,6 +371,8 @@
     LocalHandEngine: LocalHandEngine,
     createHandSource: createHandSource,
     getLandmarker: getLandmarker,
+    VENDOR_BASE: VENDOR_BASE,
+    MODEL_LOCAL: MODEL_LOCAL,
     MP_VERSION: MP_VERSION,
   };
 
