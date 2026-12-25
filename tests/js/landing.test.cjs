@@ -73,6 +73,13 @@ test('stored prints: a shape has 21 points or the print is dropped', () => {
   assert.equal(L.cleanPrints([Object.assign({}, PRINT, { p: p.slice(1).concat(NaN) })]).length, 0);
 });
 
+test('without the 3D scene, a camera print keeps the shape of that hand', () => {
+  const mark = (v) => L.ownMark(H.printFrom(H.variant(H.printOf(rig), v).points).points.flat());
+  const one = mark({ len: [1, 1, 1, 1, 1] }), short = mark({ len: [1, 0.36, 1, 1, 1] });
+  assert.notEqual(one, short);
+  assert.doesNotMatch(one + short, /NaN|undefined/);
+});
+
 test('a print from the camera is upright, centred on the palm and one hand long', () => {
   const pts = seen(H.POSES.flat).map((p) => [p.x, -p.y]);
   for (const turn of [0, 0.7, -2.5]) {

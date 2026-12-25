@@ -51,6 +51,7 @@ let raiseAlertTimer     = null;
 let lastRaiseGesture    = null;
 
 // Participation webcam/WS (separate elements)
+let visit = 0; // changes on leaving a mode: a camera that arrives for an earlier one is switched off
 let videoElP, canvasElP, ctxP, streamP, socketP, animFrameP;
 
 // ── Student helpers ───────────────────────────────────────────────────────────
@@ -96,21 +97,29 @@ function showScreen(id) {
 // ── Webcam helpers ────────────────────────────────────────────────────────────
 
 /**
- * Start webcam and return {video, canvas, ctx, stream}.
+ * Start webcam and return {video, canvas, ctx, stream}, or null if the person left the mode meanwhile.
  * Mirrors the pattern from webcam.js.
  */
 async function startWebcam(videoId, canvasId) {
   const video  = document.getElementById(videoId);
   const canvas = document.getElementById(canvasId);
+  const mine = visit;
+  document.querySelectorAll('.ae-cam-error').forEach(e => e.remove()); // from an earlier try
 
   const mediaStream = await navigator.mediaDevices.getUserMedia({
     video: { width: 640, height: 480, facingMode: 'user' },
   });
+  const left = () => {
+    if (mine !== visit) mediaStream.getTracks().forEach(t => t.stop());
+    return mine !== visit;
+  };
+  if (left()) return null;
   video.srcObject = mediaStream;
 
   await new Promise(resolve => {
     video.addEventListener('loadedmetadata', resolve, { once: true });
   });
+  if (left()) return null;
 
   canvas.width  = video.videoWidth  || 640;
   canvas.height = video.videoHeight || 480;
@@ -135,6 +144,7 @@ function showCamError(wrapperId, msg) {
   if (!wrapper) return;
 
   const div = document.createElement('div');
+  div.className = 'ae-cam-error';
   div.style.cssText = `
     position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;
     align-items:center;justify-content:center;text-align:center;
@@ -189,6 +199,7 @@ async function startRollCall() {
   // Start webcam
   try {
     const cam = await startWebcam('ae-video', 'ae-canvas');
+    if (!cam) return;
     videoEl = cam.video;
     canvasEl = cam.canvas;
     ctx = cam.ctx;
@@ -204,7 +215,7 @@ async function startRollCall() {
   });
 
   startRCLoop();
-  showStudent(0);
+  if (phase === 'idle') showStudent(0); // the teacher may have started with the buttons
 }
 
 /** Populate the roster sidebar with all students as pending. */
@@ -481,6 +492,7 @@ function finishRollCall() {
 
 /** Stop roll call: cancel animation, close WS, stop media. */
 function stopRollCall() {
+  visit++;
   if (animFrame)    { cancelAnimationFrame(animFrame); animFrame = null; }
   if (readingTimer) { clearTimeout(readingTimer);      readingTimer = null; }
   if (stream)       { stream.getTracks().forEach(t => t.stop()); stream = null; }
@@ -515,6 +527,7 @@ async function startParticipation() {
   // Start webcam
   try {
     const cam = await startWebcam('ae-video-p', 'ae-canvas-p');
+    if (!cam) return;
     videoElP = cam.video;
     canvasElP = cam.canvas;
     ctxP = cam.ctx;
@@ -660,6 +673,7 @@ function startSessionTimer() {
 
 /** Stop participation: cancel frames, close WS, stop media, clear timer. */
 function stopParticipation() {
+  visit++;
   if (animFrameP)    { cancelAnimationFrame(animFrameP); animFrameP = null; }
   if (timerInterval) { clearInterval(timerInterval);      timerInterval = null; }
   if (raiseAlertTimer) { clearTimeout(raiseAlertTimer);   raiseAlertTimer = null; }

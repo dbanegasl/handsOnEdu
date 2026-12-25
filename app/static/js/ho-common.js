@@ -165,6 +165,25 @@
     return question.answer;
   }
 
+  /** While the question is on screen, a game must not count the time. */
+  const askingToSendVideo = function () { return !!_question; };
+
+  /**
+   * What to tell a person whose hands cannot be seen. `err`: what getUserMedia() failed with;
+   * without it the camera works, but neither this browser nor the server is recognising them.
+   */
+  function cannotSee(err) {
+    if (!err) {
+      return { title: 'No podemos ver tus manos', text: 'Este navegador necesita ayuda del servidor para reconocerlas, y el servidor no recibe la imagen de tu cámara: ' +
+        'no la enviaste o no hay conexión.' };
+    }
+    return { title: 'No podemos usar la cámara',
+      text: !navigator.mediaDevices ? 'El navegador solo la permite en una dirección segura, que empieza por https.'
+        : err.name === 'NotAllowedError' ? 'El navegador no tiene permiso para usarla. Actívalo en el icono que está junto a la dirección de la página.'
+          : err.name === 'NotFoundError' ? 'No se encontró una cámara en este equipo.'
+            : 'Quizás otro programa la está usando.' };
+  }
+
   // ── HandSocket: managed WebSocket to /ws/analyze ────────────────────────────
   //
   // Handles the person's permission, URL building, the ping-pong `processing` backpressure flag, JSON
@@ -358,6 +377,8 @@
     drawMirroredVideo: drawMirroredVideo,
     drawSkeleton: drawSkeleton,
     HandSocket: HandSocket,
+    askingToSendVideo: askingToSendVideo,
+    cannotSee: cannotSee,
     GestureStabilizer: GestureStabilizer,
     OneEuro: OneEuro,
   };

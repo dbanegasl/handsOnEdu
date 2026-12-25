@@ -62,7 +62,7 @@ class TestPage:
             elif href.startswith("/"):
                 assert client.get(href).status_code == 200, href
             else:
-                assert href == settings.source_url, href
+                assert href in (settings.source_url, "https://banegas.dev/", "https://duotics.dev/"), href
 
     def test_scripts_find_their_elements(self, page):
         ids = set(re.findall(r'\sid="([^"]+)"', page))
@@ -72,6 +72,16 @@ class TestPage:
         for button in re.findall(r"<[^>]+popovertarget=[^>]+>", page):
             target = re.search(r'popovertarget="([^"]+)"', button).group(1)
             assert re.search(rf'<[^>]+id="{target}"[^>]*\spopover[\s>]', page), button
+
+    def test_reloading_keeps_the_place(self):
+        # The canvas moves with the window; with scroll anchoring Chromium follows it to the top.
+        css = (STATIC / "css/landing.css").read_text(encoding="utf-8")
+        assert re.search(r"\nbody \{[^}]*overflow-anchor: none", css)
+
+    def test_does_not_say_that_the_video_never_leaves(self, page):
+        # It can, if the person allows it.
+        assert "sin que el video salga" not in page
+        assert "el video no sale de tu equipo sin tu permiso" in page
 
     def test_list_of_activities_fades_only_where_it_fits(self):
         """Under the fixed hand there must be room to read: not in low windows, not with large text."""
@@ -89,7 +99,7 @@ class TestPage:
 
     def test_authorship(self, page):
         foot = page[page.index("<footer"):]
-        assert "<strong>Daniel Banegas</strong>" in foot and "<strong>DUOTICS</strong>" in foot
+        assert re.search(r'href="https://banegas\.dev/"[^>]*>@BanegasDev</a>', foot) and re.search(r'href="https://duotics\.dev/"[^>]*>DUOTICS\.DEV</a>', foot)
 
 
 class TestSigns:
@@ -186,3 +196,14 @@ class TestWeight:
         scene = size("js/landing-hand.js", "js/landing-scene.js", "js/landing-story.js", "js/ho-hands.js", "landing/hand.bin")
         assert first <= 350 * 1024, f"first load: {first / 1024:.0f} KB"
         assert scene <= 250 * 1024, f"scene: {scene / 1024:.0f} KB"
+
+
+def test_index_gives_access_to_every_tool(page):
+    """«Todas las herramientas»: whoever knows what they come for finds it, and llms.txt says the same."""
+    index = re.search(r'<section class="lp-index" id="herramientas".*?</section>', page, re.S).group(0)
+    links = re.findall(r'href="([^"]+)"', index)
+    assert set(links) == set(PAGES) | {"/lti/setup", "/docs", settings.source_url}
+    assert len(links) == len(set(links))
+    assert 'href="#herramientas"' in re.search(r'<nav class="lp-nav".*?</nav>', page, re.S).group(0)
+    told = landing.llms_txt(settings, APP_VERSION)
+    assert [link for link in links if f"({settings.public_base_url}{link})" not in told and f"({link})" not in told] == []

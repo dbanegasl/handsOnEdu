@@ -241,7 +241,7 @@ async function startCamera() {
     connectWS();
     startLoop();
   } catch (err) {
-    showCameraError(err.message);
+    showCameraError(HO.cannotSee(err));
   }
 }
 
@@ -255,7 +255,9 @@ function stopCamera() {
   if (overlayCtx) overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
 }
 
-function showCameraError(msg) {
+/** Nobody can see the hands: say why, with the focus on the way out. */
+function showCameraError(why) {
+  stopCamera();
   // Remove any existing overlay
   const existing = document.getElementById('camera-overlay');
   if (existing) existing.remove();
@@ -263,19 +265,25 @@ function showCameraError(msg) {
   const overlay = document.createElement('div');
   overlay.id = 'camera-overlay';
   overlay.className = 'camera-overlay';
+  overlay.setAttribute('role', 'alertdialog');
+  overlay.setAttribute('aria-labelledby', 'camera-title');
+  overlay.setAttribute('aria-describedby', 'camera-text');
   overlay.innerHTML = `
     <div class="camera-card">
       <span class="camera-icon">📷</span>
-      <h3>Cámara no disponible</h3>
-      <p>${msg || 'No se pudo acceder a la cámara. Por favor, permite el acceso en tu navegador e intenta de nuevo.'}</p>
+      <h3 id="camera-title">${why.title}</h3>
+      <p id="camera-text">${why.text}</p>
       <button class="btn-cam-ok" id="btn-cam-dismiss">Volver al inicio</button>
     </div>`;
   document.body.appendChild(overlay);
 
-  document.getElementById('btn-cam-dismiss').addEventListener('click', () => {
+  const back = document.getElementById('btn-cam-dismiss');
+  back.addEventListener('click', () => {
     overlay.remove();
     showState('idle');
+    document.getElementById('btn-start').focus();
   });
+  back.focus();
 }
 
 // ── WebSocket ─────────────────────────────────────────────────────────────────
@@ -294,10 +302,14 @@ function updateConnBadge(status) {
 }
 
 function connectWS() {
+  let seen = false; // in this game: if the server drops later, the quiz waits for it
   socket = HO.createHandSource({
     onResult: handleResult,
     onStatus: (status) => {
       updateConnBadge(status);
+      if (status === 'connected') seen = true;
+      if (status === 'disconnected' && !seen && !HO.askingToSendVideo()) return showCameraError(HO.cannotSee());
+      if (status === 'connected' && !GAME.results.length) GAME.startedAt = Date.now(); // the wait for the engine or for the permission is not play time
       if (status !== 'connected' && (GAME.state === 'detecting' || GAME.state === 'confirming')) {
         resetHold();
         updateGestureDisplay(null);

@@ -42,7 +42,7 @@ function page({ serverOpen = true } = {}) {
   const window = {
     WebSocket, console: { warn() {}, info() {} }, setTimeout, clearTimeout, queueMicrotask, performance, URLSearchParams, WebAssembly,
     document: { body, createElement: (tag) => new Node(tag) },
-    location: { protocol: 'https:', host: 'escuela.example', search: '' },
+    location: { protocol: 'https:', host: 'escuela.example', search: '' }, navigator: { mediaDevices: {} },
   };
   window.window = window;
   vm.createContext(window);
@@ -159,4 +159,14 @@ test('the question names itself and starts on the safe answer', async () => {
   assert.ok(byId[p.dialogs()[0].attrs['aria-labelledby']].textContent.includes('cámara'));
   assert.ok(byId[p.dialogs()[0].attrs['aria-describedby']].textContent.includes('no la guarda'));
   assert.equal(nodes.find((n) => n.tag === 'button').textContent, 'No enviar');
+});
+
+test('why the hands cannot be seen is said in Spanish, never with the words of the browser', () => {
+  const p = page();
+  for (const name of ['NotAllowedError', 'NotFoundError', 'NotReadableError', 'TypeError']) {
+    const why = p.HO.cannotSee(Object.assign(new Error('Permission denied'), { name }));
+    assert.equal(why.title, 'No podemos usar la cámara');
+    assert.ok(!/denied|error/i.test(why.text), why.text);
+  }
+  assert.equal(p.HO.cannotSee().title, 'No podemos ver tus manos');
 });

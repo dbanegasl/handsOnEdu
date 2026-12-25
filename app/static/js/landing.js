@@ -55,13 +55,25 @@
     return 'Girada ' + Math.round(deg) + ' grados';
   }
 
+  /** The person's own print without the 3D scene: `p` = 21 points [x, y…], y up, one hand length tall → SVG. */
+  function ownMark(p) {
+    const at = (k) => p[k * 2] + ' ' + -p[k * 2 + 1], line = (ks, w) => '<path stroke-width="' + w + '" d="M' + ks.map(at).join('L') + '"/>';
+    const ux = (p[10] + p[34]) / 2 - p[0], uy = (p[11] + p[35]) / 2 - p[1], n = Math.hypot(ux, uy) || 1;
+    // The two pads of the heel of the hand: up from the wrist and to each side.
+    const heel = (up, side) => (p[0] + (ux * up + uy * side) / n).toFixed(3) + ' ' + -(p[1] + (uy * up - ux * side) / n).toFixed(3);
+    const turn = p[10] > p[34] ? 1 : -1;
+    return '<svg viewBox="-.81 -.81 1.62 1.62" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">' +
+      line([2, 3], 0.116) + line([3, 4], 0.106) + [5, 9, 13, 17].map((k, i) => line([k, k + 1], 0.106 - i * 0.004) + line([k + 1, k + 2], 0.1 - i * 0.004) + line([k + 2, k + 3], 0.094 - i * 0.004)).join('') +
+      '<path fill="currentColor" stroke-width=".12" d="M' + [at(5), at(9), at(13), at(17), heel(0.12, -0.13 * turn), heel(0.02, -0.09 * turn), heel(0.02, 0.08 * turn), heel(0.12, 0.13 * turn), at(2)].join('L') + 'Z"/></svg>';
+  }
+
   /** What is said after leaving a print. */
   function printText(count, replaced) {
     if (replaced) return 'Listo. La pared guarda ' + count + ' huellas tuyas: esta reemplaza a la más antigua.';
     return count === 1 ? 'Listo. Tu mano ya está en la pared.' : 'Listo. Llevas ' + count + ' huellas en la pared.';
   }
 
-  const api = { cleanView: cleanView, effectiveLook: effectiveLook, cleanPrints: cleanPrints, yawText: yawText, printText: printText, OPTIONS: OPTIONS, MAX_PRINTS: MAX_PRINTS };
+  const api = { cleanView: cleanView, effectiveLook: effectiveLook, cleanPrints: cleanPrints, yawText: yawText, printText: printText, ownMark: ownMark, OPTIONS: OPTIONS, MAX_PRINTS: MAX_PRINTS };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   // ── Page ───────────────────────────────────────────────────────────────────
@@ -164,7 +176,12 @@
     });
     all('.lp-h1 span').forEach((l) => {
       l.style.setProperty('--fit', 1);
-      if (view.letra !== 'sitio') { const r = doc.createRange(); r.selectNodeContents(l); l.style.setProperty('--fit', ((l.clientWidth / r.getBoundingClientRect().width) * 0.99).toFixed(3)); }
+      if (view.letra === 'sitio') return;
+      // As wide as Archivo would be: the whole column on a phone; on a computer, the share that its size leaves.
+      const st = getComputedStyle(l), share = root.clientWidth <= 700 ? 1 : parseFloat(st.fontSize) / ((l.clientWidth * st.getPropertyValue('--k')) / 100);
+      const r = doc.createRange();
+      r.selectNodeContents(l);
+      l.style.setProperty('--fit', ((l.clientWidth * share * 0.99) / r.getBoundingClientRect().width).toFixed(3));
     });
   }
   function requestScroll() { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }
@@ -228,6 +245,7 @@
 
   const section = (id) => { const el = $(id); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left, y: r.top + scrollY, w: r.width, h: r.height }; };
   function locate(p) { const s = section(p.s); return s && { x: s.x + p.x * s.w, y: s.y + p.y * s.h }; }
+  const hands = () => parseFloat(getComputedStyle(root).getPropertyValue('--hands')) || 1; // size of every hand, set in landing.css
   const sizeOf = (p) => p.k * Math.min(root.clientWidth, 1500);
   const shapeOf = (p) => (p.p ? { points: Array.from({ length: 21 }, (_, i) => [p.p[i * 2], p.p[i * 2 + 1]]), radius: HO.LandingHand.RADIUS } : null);
 
@@ -241,6 +259,7 @@
       const el = doc.createElement('i'), size = sizeOf(p) * 1.62;
       el.className = 'lp-print';
       el.style.cssText = 'left:' + (at.x - size / 2) + 'px;top:' + (at.y - size / 2) + 'px;width:' + size + 'px;color:' + (flat ? 'var(--text)' : INK[p.c]) + ';transform:rotate(' + -p.r + 'rad)';
+      if (p.p) { el.classList.add('lp-print--own'); el.innerHTML = ownMark(p.p); }
       layer.append(el);
     });
   }
@@ -283,7 +302,7 @@
   let turn = 0;
   function stampFrom(where) {
     const el = where === 'hero' ? doc.querySelector('.lp-spot--hero') : $('lp-gap');
-    const r = el.getBoundingClientRect(), u = Math.min(r.width, r.height);
+    const r = el.getBoundingClientRect(), u = Math.min(r.width, r.height) * hands();
     const places = r.width > r.height * 1.15 ? HERO_PLACES_WIDE : HERO_PLACES;
     const spot = where === 'hero' ? places[turn++ % places.length] : mine.some((p) => p.s === 'lp-gap') ? [(Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.7] : [0, 0];
     leavePrint(r.left + r.width / 2 + spot[0] * u, r.top + scrollY + r.height / 2 + spot[1] * u, u * (where === 'hero' ? 0.36 : 0.74), where === 'mural' && !spot[0] ? { r: 0.08 } : null);
@@ -320,6 +339,7 @@
     const st = getComputedStyle(list), fades = (st.maskImage || st.webkitMaskImage || 'none') !== 'none'; // the CSS decides when
     return {
       height: Math.round(doc.body.getBoundingClientRect().height),
+      hands: hands(),
       washes: all('[data-cal]').map((el) => Object.assign(rect(el), { list: fades && list.contains(el) })).filter((r) => r.w > 0),
       mural: rect($('lp-mural-art')),
       holes: [grow(rect(doc.querySelector('.lp-mural-copy')), 18), { x: gap.x + gap.w / 2 - u * 0.42, y: gap.y + gap.h / 2 - u * 0.46, w: u * 0.84, h: u * 0.92 }],
@@ -441,16 +461,17 @@
   }));
   all('[data-cam-close]').forEach((b) => b.addEventListener('click', () => cam.close()));
 
-  /** The part of the window that the header and the dialog leave free, across the free place of the mural. */
+  /** What the header and the dialog leave free of the window: from, to. */
+  const camFree = () => [Math.max(0, $('lp-top').getBoundingClientRect().bottom), cam.getBoundingClientRect().top];
+  /** The part of it with wall behind, across the free place of the mural. */
   function cameraArea() {
-    const g = $('lp-gap').getBoundingClientRect(), top = Math.max(0, $('lp-top').getBoundingClientRect().bottom);
-    const x = Math.max(0, g.left);
-    return { left: x, top: top, width: Math.min(root.clientWidth, g.right) - x, height: Math.max(80, cam.getBoundingClientRect().top - top) };
+    const g = $('lp-gap').getBoundingClientRect(), [top, end] = camFree(), x = Math.max(0, g.left);
+    return { left: x, top: top, width: Math.min(root.clientWidth, g.right) - x, height: Math.max(80, Math.min(end, $('mural').getBoundingClientRect().bottom) - top) };
   }
   /** Bring the free place of the mural to the middle of that part. */
   function frameGap() {
-    const a = cameraArea(), g = $('lp-gap').getBoundingClientRect();
-    scrollBy({ top: g.top + g.height / 2 - a.top - a.height / 2, behavior: 'instant' });
+    const [top, end] = camFree(), g = $('lp-gap').getBoundingClientRect();
+    scrollBy({ top: g.top + g.height / 2 - (top + end) / 2, behavior: 'instant' });
   }
   /** `off`: no camera; the dialog says why and what can be done. */
   function cameraView(off) {
@@ -499,9 +520,12 @@
     // The browser returns the focus to the button that opened it, which may be far from here or gone.
     if (wasOn) doc.querySelector(story ? '#mural [data-camera]' : '[data-stamp="mural"]').focus();
     else if (opener.hidden) { const t = opener.closest('section').querySelector('h2'); t.tabIndex = -1; t.focus(); }
+    if (doc.activeElement !== doc.body) doc.activeElement.scrollIntoView({ block: 'nearest' }); // the browser gives it the focus without showing it
   });
   addEventListener('pagehide', () => { if (camera) camera.stop(); });
-  addEventListener('resize', () => { if (camera) requestAnimationFrame(frameGap); });
+  const reframe = () => { if (cam.open && !camLive.hidden && !cam.classList.contains('lp-cam--off')) frameGap(); };
+  new ResizeObserver(reframe).observe(cam); // the box grows with what it says
+  addEventListener('resize', () => requestAnimationFrame(reframe));
 
   // ── Menu of sections, where the header has no room for them ────────────────
 
@@ -509,15 +533,38 @@
   if (nav.popover) { // it opens and closes without this
     nav.addEventListener('beforetoggle', () => nav.style.setProperty('--under', Math.round($('lp-top').getBoundingClientRect().bottom) + 'px'));
     nav.addEventListener('click', (e) => { if (e.target.closest('a')) nav.hidePopover(); });
-    matchMedia('(min-width: 1001px)').addEventListener('change', () => nav.hidePopover());
+    let width = innerWidth;
+    addEventListener('resize', () => { // not when only the height changes: a phone does that while scrolling
+      if (innerWidth !== width && nav.matches(':popover-open')) nav.hidePopover();
+      width = innerWidth;
+    });
   }
+
+  // The header keeps to one line: it gives up the words of the pause button, then the chapter, the list and, if that is not enough, following the page.
+  function fitBar() {
+    if (nav.popover && nav.matches(':popover-open')) return; // the list is out of the header now
+    const bar = $('lp-top'), count = $('lp-count'), text = $('lp-count-text'), pause = $('lp-pause'), was = [count.hidden, text.textContent, pause.hidden];
+    count.hidden = pause.hidden = false; // as when it is fullest
+    text.textContent = 'Capítulo 2 de 5: enseña';
+    for (let n = 0; n <= 4; n++) {
+      bar.dataset.tight = n;
+      if ($('lp-access').offsetTop < bar.firstElementChild.offsetTop + bar.firstElementChild.offsetHeight) break;
+    }
+    [count.hidden, text.textContent, pause.hidden] = was;
+  }
+
+  // An activity taller than the window (large letters, little screen) is reached with Tab by its beginning, not by its middle.
+  doc.querySelector('.lp-plays').addEventListener('focusin', (e) => requestAnimationFrame(() => {
+    const a = e.target;
+    if (a.matches(':focus-visible') && a.offsetHeight > innerHeight * 0.7) a.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }));
 
   // ── Layout and start ───────────────────────────────────────────────────────
 
   let pending = 0;
   function relayout() {
     if (pending) return;
-    pending = requestAnimationFrame(() => { pending = 0; fitTitles(); if (story) story.layout(); else drawFallbackPrints(); onScroll(); });
+    pending = requestAnimationFrame(() => { pending = 0; fitBar(); fitTitles(); if (story) story.layout(); else drawFallbackPrints(); onScroll(); });
   }
   addEventListener('resize', relayout);
   if (doc.fonts) doc.fonts.ready.then(relayout);
@@ -526,6 +573,7 @@
   all('[data-cal]').forEach((el) => sizes.observe(el)); // a text that grows takes its lime with it
 
   showView();
+  fitBar();
   fitTitles();
   refreshMine();
   range.setAttribute('aria-valuetext', yawText(0));

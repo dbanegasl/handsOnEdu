@@ -39,6 +39,7 @@ const MODE_INFO = {
 const STATE = {
   socket: null,
   stream: null,
+  ask: 0,          // of the last request for the camera: only that one is used
   animFrame: null,
   mode: 'detection',
   processing: false,
@@ -127,16 +128,22 @@ function toggleCamera() {
 }
 
 async function startCamera() {
+  const mine = ++STATE.ask;
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
       video: { width: 640, height: 480, facingMode: 'user' },
     });
+    if (mine !== STATE.ask) { // the button was pressed again while the browser was asking
+      stream.getTracks().forEach(t => t.stop());
+      return;
+    }
     STATE.stream = stream;
     video.srcObject = stream;
 
     await new Promise((resolve) => {
       video.addEventListener('loadedmetadata', resolve, { once: true });
     });
+    if (mine !== STATE.ask) return;
 
     // Set canvas dimensions
     const w = video.videoWidth || 640;
@@ -159,6 +166,8 @@ async function startCamera() {
 }
 
 function stopCamera() {
+  STATE.ask++;
+
   // Stop tracks
   if (STATE.stream) {
     STATE.stream.getTracks().forEach(t => t.stop());

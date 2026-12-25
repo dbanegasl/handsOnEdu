@@ -169,7 +169,7 @@
     num_1: SPECS.one, num_2: SPECS.two, num_4: SPECS.four, num_5: SPECS.five,
     i: { t: TUCK, i: DOWN.i, m: DOWN.m, r: DOWN.r, p: [-4, 2, 3, 2] },
     l: { t: [-12, -12, 0, -6, -8], i: [2, 2, 3, 2], m: DOWN.m, r: DOWN.r, p: DOWN.p },
-    r: { t: TUCK, i: [-7, 6, 3, 2], m: [11, 0, 6, 4], r: DOWN.r, p: DOWN.p },
+    r: { t: TUCK, i: [-14, 14, 6, 4], m: [12, 0, 2, 2], r: DOWN.r, p: DOWN.p }, // crossed enough for MediaPipe not to take it for a U
     s: SPECS.fist,
     u: { t: TUCK, i: [-4, 2, 3, 2], m: [4, 2, 3, 2], r: DOWN.r, p: DOWN.p },
     v: { t: TUCK, i: [11, 2, 3, 2], m: [-9, 2, 3, 2], r: DOWN.r, p: DOWN.p },

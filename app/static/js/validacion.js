@@ -195,6 +195,7 @@
     catalog: null, templates: [], model: null, recognizer: null,
     latest: [],            // latest review of each sign (server)
     plan: [], idx: 0, cur: null, sitting: null,
+    visit: 0,              // changes when the camera is stopped: one that arrives later is switched off
     stream: null, source: null, raf: null, hands: [], trial: null, video: null, canvas: null, ctx: null,
   };
 
@@ -287,14 +288,22 @@
   // ── Camera ──────────────────────────────────────────────────────────────
   async function startCamera() {
     if (V.stream) return;
+    const mine = V.visit;
+    let stream;
     try {
-      V.stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
+      stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
     } catch (err) {
       $('vl-cam-status').textContent = '⚠️ Sin cámara: ' + err.message + '. Abre /diagnostico para ver cómo arreglarlo.';
       return;
     }
-    V.video.srcObject = V.stream;
+    if (mine !== V.visit) { // left while the browser was asking
+      stream.getTracks().forEach((t) => t.stop());
+      return;
+    }
+    V.stream = stream;
+    V.video.srcObject = stream;
     await V.video.play();
+    if (mine !== V.visit) return;
     V.canvas.width = V.video.videoWidth || 640;
     V.canvas.height = V.video.videoHeight || 480;
     $('vl-cam-status').textContent = 'Cargando el reconocimiento de manos…';
@@ -325,6 +334,7 @@
   }
 
   function stopCamera() {
+    V.visit++;
     if (V.raf) cancelAnimationFrame(V.raf);
     V.raf = null;
     if (V.source) V.source.close();

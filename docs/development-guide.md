@@ -145,7 +145,7 @@ PAGES = {
 
 ### 3. Actualizar la landing page
 
-La portada no tiene tarjetas: cada módulo aparece en el capítulo que le toca de `app/static/index.html` (*Juega* para una actividad con gestos, *Avisa* para una herramienta del docente). Añade ahí una línea con el enlace y, si es una página pública, su ruta en `PUBLIC_PAGES` (`app/landing.py`), que alimenta `sitemap.xml`. Más en [docs/modules/landing.md](./modules/landing.md).
+La portada no tiene tarjetas: cada módulo tiene su enlace en *Todas las herramientas* (`#herramientas` en `app/static/index.html`), en el grupo de quien lo usa. Una actividad con gestos puede aparecer además en el capítulo *Juega*. Si es una página pública, agrega su ruta a `PUBLIC_PAGES` (`app/landing.py`), que alimenta `sitemap.xml`. Más en [docs/modules/landing.md](./modules/landing.md).
 
 ### 4. (Opcional) Lógica Python en `app/modules/mi_modulo/`
 

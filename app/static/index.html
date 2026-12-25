@@ -10,7 +10,7 @@
   <meta property="og:site_name" content="HandsOnEdu">
   <meta property="og:locale" content="es_EC">
   <meta property="og:title" content="Todas las manos cuentan">
-  <meta property="og:description" content="Aprende lengua de señas, responde con los dedos y dibuja en el aire. Gratis, de código abierto y sin que el video salga de tu equipo.">
+  <meta property="og:description" content="Aprende lengua de señas, responde con los dedos y dibuja en el aire. Gratis, de código abierto, y el video no sale de tu equipo sin tu permiso.">
   <meta property="og:url" content="{{base_url}}/">
   <meta property="og:image" content="{{base_url}}/static/landing/img/og.jpg">
   <meta property="og:image:width" content="1200">
@@ -50,13 +50,18 @@
       <svg class="lp-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use id="lp-count-mark" href="#lp-hand-1"/></svg>
       <span id="lp-count-text"></span>
     </p>
-    <nav class="lp-nav" aria-label="Principal">
+    <button type="button" class="lp-tool lp-menu" popovertarget="lp-nav">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <span>Menú</span>
+    </button>
+    <nav class="lp-nav" id="lp-nav" aria-label="Principal" popover>
       <a href="#ensena">Señas</a>
       <a href="#juega">Actividades</a>
       <a href="#avisa">Docentes</a>
+      <a href="#herramientas">Herramientas</a>
       <a href="#preguntas">Preguntas</a>
     </nav>
-    <button type="button" class="lp-tool lp-pause" id="lp-pause" aria-pressed="false" hidden>
+    <button type="button" class="lp-tool lp-pause" id="lp-pause" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="lp-i-pause" d="M8 5v14M16 5v14"/><path class="lp-i-play" d="M8 5l11 7-11 7z"/></svg>
       <span class="lp-tool-text">Pausar movimiento</span>
     </button>
@@ -80,8 +85,8 @@
         <svg class="lp-flat" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#lp-hand-5"/></svg>
       </div>
       <div class="lp-hero-copy" data-cal>
-        <p class="lp-lead">HandsOnEdu es una plataforma de educación inclusiva que se maneja con las manos. La cámara de tu computadora o celular las reconoce y así aprendes lengua de señas, respondes en clase o dibujas en el aire.</p>
-        <p class="lp-who">Para estudiantes y docentes. Gratis y de código abierto.</p>
+        <p class="lp-lead">HandsOnEdu es una plataforma de educación inclusiva que se maneja con las manos. La cámara las reconoce y así aprendes lengua de señas, respondes en clase o dibujas en el aire.</p>
+        <p class="lp-who">Para estudiantes y docentes, desde educación inicial. Gratis y de código abierto. <a href="#herramientas">Ver todas las herramientas</a></p>
         <div class="lp-actions">
           <a class="lp-btn lp-btn--main" href="/aula">Entrar al Aula de Señas</a>
           <button type="button" class="lp-btn" data-stamp="hero" hidden>Deja tu mano en la pared</button>
@@ -171,10 +176,10 @@
           <p class="lp-prop" id="lp-prop" hidden></p>
         </div>
         <ul class="lp-plays" id="lp-plays">
-          <li data-play="answer" data-cal><a href="/gestiedu"><strong>Responde</strong> <span>con los dedos en GestiEdu. Diez preguntas de conteo, verdadero o falso y opción múltiple.</span></a></li>
-          <li data-play="draw" data-cal><a href="/virtualpainter"><strong>Dibuja</strong> <span>en el aire con VirtualPainter. Tu índice es el pincel; con otros gestos cambias de color o borras.</span></a></li>
-          <li data-play="piano" data-cal><a href="/airpiano"><strong>Toca</strong> <span>un piano sin teclas con AirPiano. Cada dedo es una nota, en cuatro escalas y cuatro timbres.</span></a></li>
-          <li data-play="game" data-cal><a href="/motivasign"><strong>Imita</strong> <span>gestos contra el reloj en MotivaSign, o practícalos sin apuro en el modo Aprender.</span></a></li>
+          <li data-play="answer" data-cal><a href="/gestiedu"><strong>Responde</strong> <span>con los dedos en GestiEdu. Diez preguntas para niñas y niños de inicial y primaria. </span></a></li>
+          <li data-play="draw" data-cal><a href="/virtualpainter"><strong>Dibuja</strong> <span>en el aire con VirtualPainter. Tu índice es el pincel; con otros gestos cambias de color o borras. </span></a></li>
+          <li data-play="piano" data-cal><a href="/airpiano"><strong>Toca</strong> <span>un piano sin teclas con AirPiano. Cada dedo es una nota, en cuatro escalas y cuatro timbres. </span></a></li>
+          <li data-play="game" data-cal><a href="/motivasign"><strong>Imita</strong> <span>gestos contra el reloj en MotivaSign, o practícalos sin apuro en el modo Aprender. </span></a></li>
         </ul>
       </div>
     </section>
@@ -208,8 +213,6 @@
       <dl class="lp-teach" data-cal>
         <div><dt><a href="/panel">Panel docente</a></dt><dd>Quién practica, notas por unidad y las señas que más le cuestan al grupo. Se descarga en CSV.</dd></div>
         <div><dt><a href="/attendeye">AttendEye</a></dt><dd>Pasa lista con la mano levantada y registra quién participa.</dd></div>
-        <div><dt><a href="/signstudio">Estudio de Señas</a></dt><dd>Docentes e intérpretes graban la seña de referencia y prueban cómo se reconoce.</dd></div>
-        <div><dt><a href="/diagnostico">Diagnóstico del equipo</a></dt><dd>Revisa la cámara y la velocidad de cada computadora antes de la clase.</dd></div>
       </dl>
     </section>
 
@@ -253,6 +256,52 @@
         </fieldset>
         <p class="lp-ways-more" data-cal data-js><button type="button" class="lp-btn" data-open-access>Cambiar letra, tamaño, espacio y movimiento</button></p>
       </form>
+    </section>
+
+    <!-- ── Todas las herramientas ─────────────────────────── -->
+    <section class="lp-index" id="herramientas" aria-labelledby="herramientas-t">
+      <div class="lp-index-head" data-cal>
+        <h2 class="lp-h2small" id="herramientas-t">Todas las herramientas</h2>
+        <p>Si ya sabes a qué vienes, entra directo.</p>
+      </div>
+      <div class="lp-tools" data-cal>
+        <div>
+          <h3>Aprender</h3>
+          <ul>
+            <li><a href="/aula">Aula de Señas</a> <span>Lengua de Señas Ecuatoriana, paso a paso y a tu ritmo.</span></li>
+            <li><a href="/privacidad">Privacidad y tus datos</a> <span>Descarga o borra lo que se guardó de ti.</span></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Jugar en clase</h3>
+          <ul>
+            <li><a href="/gestiedu">GestiEdu</a> <span>Contar, verdadero o falso y opción múltiple, sin tocar el teclado.</span></li>
+            <li><a href="/motivasign">MotivaSign</a> <span>Quince gestos para imitar, con reloj o sin él.</span></li>
+            <li><a href="/virtualpainter">VirtualPainter</a> <span>Dibujo libre y trazos, para la clase de arte.</span></li>
+            <li><a href="/airpiano">AirPiano</a> <span>Música que ejercita los dedos, uno por uno.</span></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Enseñar</h3>
+          <ul>
+            <li><a href="/panel">Panel docente</a> <span>El avance y las notas de tu curso.</span></li>
+            <li><a href="/attendeye">AttendEye</a> <span>Asistencia, con reporte en CSV y PDF. Participación, en CSV.</span></li>
+            <li><a href="/signstudio">Estudio de Señas</a> <span>Graba la seña de referencia y prueba cómo se reconoce.</span></li>
+            <li><a href="/validacion">Validación con intérprete</a> <span>Revisa una por una las señas antes de usarlas en un curso.</span></li>
+            <li><a href="/diagnostico">Diagnóstico del equipo</a> <span>Comprueba la cámara y la velocidad antes de la clase.</span></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Instalar y desarrollar</h3>
+          <ul>
+            <li><a href="/lti/setup">Conectar con Moodle</a> <span>Los datos que pide tu Moodle para registrar la herramienta.</span></li>
+            <li><a href="/testing">Testing Lab</a> <span>Banco de pruebas en vivo: manos, dedos y gestos.</span></li>
+            <li><a href="/docs">API Docs</a> <span>Los servicios del servidor, documentados y listos para probar.</span></li>
+            <li><a href="{{source_url}}" rel="noopener">GitHub</a> <span>El código fuente y la guía de instalación.</span></li>
+          </ul>
+          <p>Las manos las reconoce MediaPipe, una inteligencia artificial de Google que corre en tu navegador. El resto es JavaScript sin <span lang="en">frameworks</span>, Python con FastAPI, y Docker.</p>
+        </div>
+      </div>
     </section>
 
     <!-- ── Preguntas ──────────────────────────────────────── -->
@@ -334,7 +383,7 @@
           <li><a href="{{source_url}}" rel="noopener">GitHub</a></li>
         </ul>
       </nav>
-      <p class="lp-foot-by">Hecho en Ecuador por <strong>Daniel Banegas</strong> y <strong>DUOTICS</strong>.</p>
+      <p class="lp-foot-by">Hecho en Ecuador por <a href="https://banegas.dev/" rel="noopener">@BanegasDev</a> y <a href="https://duotics.dev/" rel="noopener">DUOTICS.DEV</a>.</p>
       <p class="lp-foot-lic">Código con licencia MIT. Mano 3D: <span lang="en">WebXR Input Profiles</span> (MIT, © Amazon). Tipografías: Archivo, Atkinson Hyperlegible Next, Lexend y OpenDyslexic (OFL).</p>
     </div>
   </footer>

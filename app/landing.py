@@ -208,7 +208,7 @@ def llms_txt(settings: Settings, version: str) -> str:
 ## Para aprender y participar
 
 - [Aula de Señas]({base}/aula): curso de LSEC por unidades, con corrección en vivo, evaluaciones, repaso y deletreo
-- [GestiEdu]({base}/gestiedu): responder preguntas levantando los dedos
+- [GestiEdu]({base}/gestiedu): responder preguntas de inicial y primaria levantando los dedos
 - [VirtualPainter]({base}/virtualpainter): dibujar en el aire con el índice
 - [AirPiano]({base}/airpiano): piano sin teclas, una nota por dedo
 - [MotivaSign]({base}/motivasign): práctica y retos de gestos
@@ -218,8 +218,15 @@ def llms_txt(settings: Settings, version: str) -> str:
 - [Conectar con Moodle]({base}/lti/setup): integración LTI 1.3 con envío de notas
 - [Panel docente]({base}/panel): progreso del curso
 - [AttendEye]({base}/attendeye): asistencia con la mano levantada
+- [Estudio de Señas]({base}/signstudio): grabar señas de referencia y probar cómo se reconocen
+- [Validación con intérprete]({base}/validacion): revisión de cada seña antes de usarla en un curso
 - [Diagnóstico del equipo]({base}/diagnostico): cámara y velocidad de cada computadora
 - [Privacidad]({base}/privacidad): qué datos se guardan y cómo borrarlos
+
+## Para desarrollar
+
+- [Testing Lab]({base}/testing): banco de pruebas de detección de manos, dedos y gestos
+- [API Docs]({base}/docs): servicios del servidor, en OpenAPI
 - [Código y guía de instalación]({settings.source_url}): repositorio con licencia MIT
 
 ## Preguntas frecuentes

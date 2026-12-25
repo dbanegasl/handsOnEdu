@@ -26,17 +26,24 @@ La página de inicio se rehízo desde cero. Es la pared de una escuela y una man
 - **Mano 3D en tiempo real**, sin librerías (WebGL2): hace 12 señas del catálogo, se puede girar y ver de cualquier lado y con la otra mano, muestra los 21 puntos que lee la app y cambia de oficio con cada actividad. Se descarga después de la página (unos 100 KB) y solo si hay una tarjeta gráfica que la mueva bien. Si no, quedan imágenes de la misma escena.
 - **Panel «A tu manera»**: contraste (automático, claro, oscuro, alto contraste claro, alto contraste oscuro y suave), tipo de letra, tamaño, espacio y movimiento. También cambia la escena. Se guarda en el navegador.
 - **Huellas**: tocar la pared, o el botón con el teclado, deja una mano pintada. Con la cámara, la mano 3D copia la de la persona y la huella tiene su forma. Se guardan solo en ese navegador y se pueden borrar. La cámara se enciende únicamente si la persona lo pide.
+- **Todas las herramientas**: índice con los enlaces a cada parte de la plataforma, agrupados por quién la usa (aprender, jugar en clase, enseñar, instalar y desarrollar). Incluye Testing Lab, API Docs y Validación.
 - **Para buscadores y asistentes**: dirección canónica, imagen para compartir, datos estructurados, `/robots.txt`, `/sitemap.xml`, `/llms.txt` y `/favicon.ico`. Las direcciones salen de `PUBLIC_BASE_URL`.
 - Variables opcionales `SITE_PUBLISHER`, `SITE_PUBLISHER_URL` y `SITE_SOURCE_URL`.
 
 ### Privacidad
 
-- **La cámara no se envía al servidor sin permiso.** Si el navegador no puede reconocer las manos, la actividad pregunta «¿Enviar la imagen de tu cámara?» y no manda nada antes del sí. Antes pasaba al servidor sin avisar. Si la instalación tiene cerrado `/ws/`, no pregunta. Vale para todos los módulos y también para `?engine=server`. Con «No enviar», la actividad sigue sin ver las manos.
+- **La cámara no se envía al servidor sin permiso.** Si el navegador no puede reconocer las manos, la actividad pregunta «¿Enviar la imagen de tu cámara?» y no manda nada antes del sí. Antes pasaba al servidor sin avisar. Si la instalación tiene cerrado `/ws/`, no pregunta. Vale para todos los módulos y también para `?engine=server`. Con «No enviar», la imagen no sale; MotivaSign y GestiEdu lo explican y no empiezan.
 - La portada, `/privacidad`, el Aula, el diagnóstico y las guías explican ese caso.
 
 ### Corregido
 
 - **Teclado:** se pueden elegir con él el modo de MotivaSign y de AttendEye, la escala y el instrumento de AirPiano, y el cambio de perfil del Aula. Solo respondían al ratón.
+- **MotivaSign, modo Desafío:** el reloj corría mientras se descargaba el reconocimiento de manos o estaba abierta la pregunta de la cámara, y contaba esas señas como falladas. Ahora espera.
+- **GestiEdu:** esa misma espera ya no suma a la duración guardada.
+- **La cámara quedaba encendida** si se salía de la actividad con el permiso del navegador abierto y se aceptaba después. Corregido en MotivaSign, AttendEye y Validación. En Testing Lab pasaba al pulsar dos veces el botón. En el Aula de Señas está pendiente. `tests/js/camera.test.cjs` cubre todas las páginas que piden la cámara.
+- **MotivaSign** jugaba y guardaba 0 de 10 sin cámara, sin permiso, con «No enviar» o con el servidor caído. Ahora no empieza y dice qué hacer. Si el servidor se cae a mitad del juego, el reloj espera.
+- **GestiEdu:** el aviso de cámara salía en inglés y sin el foco del teclado, y con «No enviar» no decía nada.
+- **AttendEye:** si se marcaba a alguien antes de aceptar la cámara, la lista volvía al primer estudiante y se quedaba ahí. Al negar el permiso y darlo después, el aviso seguía tapando la imagen.
 - `scripts/a11y-audit.py` y `tests/test_accessibility.py` buscan controles que el teclado no alcanza, algo que axe no detecta.
 
 ### Cambiado

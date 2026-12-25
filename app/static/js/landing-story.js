@@ -31,7 +31,7 @@
 
   const PLAY_INK = { answer: 'retama', draw: 'achiote', piano: 'cucarda', game: 'naranjilla' };
 
-  // Stations. Lengths in units of the spot (its shorter side), from its centre;
+  // Stations. Lengths in units of the spot (its shorter side × `--hands`, landing.css), from its centre;
   // rotation in degrees (x, y, z); yaw 180 shows the back of the hand, palm to the wall.
   const SPOTS = {
     hero: { hand: { x: 0.24, y: 0.17, z: 0.34, size: 0.74, rot: [-10, 204, -20], pose: 'rest' }, ink: 'achiote',
@@ -40,7 +40,7 @@
     ve: { hand: { x: 0, y: -0.06, z: 0.3, size: 0.92, rot: [-5, -14, 2], pose: 'one', points: 1 }, ink: 'anil' },
     sign: { hand: { x: 0, y: -0.08, z: 0.3, size: 0.66, rot: [-4, 0, 0], pose: 'two' }, ink: 'achiote' },
     play: { hand: { x: 0, y: 0.08, z: 0.3, size: 0.68, rot: [-6, -12, 0], pose: 'three' }, ink: 'retama', wide: { hand: { x: 0.26, y: -0.08, z: 0.22, size: 0.64 } } },
-    avisa: { hand: { x: 0, y: -0.04, z: 0.34, size: 0.78, rot: [-6, -16, 3], pose: 'four' }, ink: 'hoja' },
+    avisa: { hand: { x: 0, y: 0, z: 0.34, size: 0.72, rot: [-6, -16, 3], pose: 'four' }, ink: 'hoja' },
     care: { hand: { x: 0.2, y: -0.3, z: 0.4, size: 1.24, rot: [0, 236, 84], pose: 'care', arm: 0.34 }, ink: 'cucarda',
       prints: [{ x: -0.39, y: 0.3, size: 0.46, rot: 0.1, ink: 'anil', person: 3, wet: 0.5 }, { x: 0.05, y: 0.38, size: 0.41, rot: -0.1, ink: 'retama', person: 2, wet: 0.4 }, { x: 0.45, y: 0.32, size: 0.34, rot: 0.14, ink: 'hoja', person: 6, wet: 0.4 }] },
     ways: { hand: { x: 0, y: 0.06, z: 0.26, size: 0.64, rot: [-4, 0, 0], pose: 'five' }, ink: 'cucarda' },
@@ -97,7 +97,7 @@
 
   /**
    * options: canvas, gl, hand (ArrayBuffer), look (contrast mode), quiet (no motion),
-   * spots() → {name: element}, areas() → {mural, holes, row, washes, band},
+   * spots() → {name: element}, areas() → {height, hands, mural, holes, row, washes, band},
    * onRead(points), onProp(kind, value), onLost(), onStamp(print)
    */
   function Story(options) {
@@ -229,7 +229,7 @@
     if (!el) return null;
     const r = el.getBoundingClientRect();
     if (!r.width || !r.height) return null;
-    return { cx: r.left + r.width / 2, cy: r.top + global.scrollY + r.height / 2, u: Math.min(r.width, r.height), wide: r.width > r.height * 1.12 };
+    return { cx: r.left + r.width / 2, cy: r.top + global.scrollY + r.height / 2, h: r.height, u: Math.min(r.width, r.height) * this.areas.hands, wide: r.width > r.height * 1.12 };
   };
 
   // ── The hand's stations ────────────────────────────────────────────────────
@@ -345,11 +345,12 @@
 
   Story.prototype._intro = function* () {
     yield 0.5;
-    // Out of the frame, back with other paint, open, press.
-    this.over = { x: 0.62, y: 1.25, rot: [-20, 206, -30], pose: 'fist', rate: 5 };
+    // Out of the frame, back with other paint, open, press. On a phone the text is right below: out by the side.
+    const beside = this.vw <= 700, off = this._spotRect('hero');
+    this.over = { x: beside && off ? this.vw / off.u : 0.62, y: beside ? -0.1 : 1.25, rot: [-20, 206, -30], pose: 'fist', rate: 5 };
     yield 0.62;
     this._dip('retama', true);
-    this.over = { x: 0.3, y: 0.5, z: 0.6, rot: [-24, 200, -16], pose: 'rest', rate: 6 };
+    this.over = { x: beside ? 0.5 : 0.3, y: beside ? -0.1 : 0.5, z: beside ? 0.4 : 0.6, rot: [-24, 200, -16], pose: 'rest', rate: 6 };
     yield 0.62;
     const r = this._spotRect('hero');
     if (r) { this.second = 1; yield* this._press(this._second(r)); }
@@ -632,7 +633,7 @@
     const flat = this.look.flat;
     let washes = this.areas.washes;
     if (this.station === 'play' && washes.some((w) => w.list)) { // where the list fades out under the stage, its lime does too
-      const r = this._spotRect('play'), foot = r.cy + r.u / 2 + 22;
+      const r = this._spotRect('play'), foot = r.cy + r.h / 2 + 22;
       washes = washes.map((w) => (w.list && w.y < foot ? { x: w.x, y: foot, w: w.w, h: Math.max(0, w.y + w.h - foot) } : w)).filter((w) => w.h > 0);
     }
     this.scene.render(v, all, washes, this.version, {
